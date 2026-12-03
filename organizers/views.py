@@ -16,7 +16,7 @@ from .models import EventOrganizer, EventProposal
 from .forms import EventOrganizerForm, EventProposalForm
 from categories.models import JobCategory
 from categories.views import admin_required
-from events.models import Event, EventAgenda
+from events.models import Event, EventAgenda, EventImage
 
 
 def organizer_directory_view(request):
@@ -216,6 +216,25 @@ def manage_event_proposals(request):
                     end_time=proposal.end_time or time(11, 30),
                     venue_name=proposal.venue,
                 )
+
+                try:
+                    from events.management.commands.seed_it_events import generate_tech_banner
+                    palettes = [
+                        ((15, 23, 42), (30, 64, 175), (56, 189, 248)),
+                        ((17, 24, 39), (6, 95, 70), (52, 211, 153)),
+                        ((30, 27, 75), (109, 40, 217), (192, 132, 252)),
+                        ((23, 37, 84), (15, 118, 110), (45, 212, 191)),
+                    ]
+                    rel_banner = generate_tech_banner(
+                        rel_path=f"event_image/proposal_evt_{new_event.id}.jpg",
+                        title=ev_name,
+                        subtitle=f"Đơn vị tổ chức: {org_obj.name}  •  {proposal.venue}",
+                        tag=proposal.category.code if proposal.category else "EVENT",
+                        palette=palettes[new_event.id % len(palettes)],
+                    )
+                    EventImage.objects.update_or_create(event=new_event, defaults={'image': rel_banner})
+                except Exception:
+                    pass
 
                 proposal.status = 'approved'
                 proposal.reviewed_by = request.user

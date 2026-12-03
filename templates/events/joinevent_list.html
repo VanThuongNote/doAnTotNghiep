@@ -69,15 +69,17 @@
                     <option value="">-- Mọi trạng thái điểm danh --</option>
                     <option value="waiting" {% if selected_status == 'waiting' %}selected{% endif %}>⏳ Chờ điểm danh</option>
                     <option value="attending" {% if selected_status == 'attending' %}selected{% endif %}>✅ Đã điểm danh</option>
+                    <option value="waitlist" {% if selected_status == 'waitlist' %}selected{% endif %}>🕒 Danh sách chờ (Waitlist)</option>
                     <option value="absent" {% if selected_status == 'absent' %}selected{% endif %}>❌ Vắng mặt</option>
                 </select>
-                {% if selected_event_id or selected_status %}
+                <input type="text" name="q" value="{{ search_q }}" id="memberSearch" class="search-box" placeholder="🔍 Tìm tên, MSSV, email, mã vé (Enter)..." style="width:260px;">
+                <button type="submit" class="btn btn-primary btn-sm font-weight-bold" style="border-radius:8px; padding:6px 12px;"><i class="fas fa-search"></i></button>
+                {% if selected_event_id or selected_status or search_q %}
                 <a href="{% url 'join-event-list' %}" class="btn btn-outline-secondary btn-sm" style="border-radius:8px; padding:6px 14px;">
                     <i class="fas fa-times mr-1"></i>Bỏ lọc
                 </a>
                 {% endif %}
             </form>
-            <input type="text" id="memberSearch" class="search-box" placeholder="🔍 Tìm nhanh tên thành viên hoặc sự kiện..." style="width:100%;max-width:300px;">
         </div>
     </div>
 
@@ -97,16 +99,20 @@
                 <tbody>
                     {% for member in eventmember %}
                     <tr>
-                        <td style="padding-left:22px;font-weight:700;color:#94a3b8;">{{ forloop.counter }}</td>
+                        <td style="padding-left:22px;font-weight:700;color:#94a3b8;">{% if is_paginated %}{{ page_obj.start_index|add:forloop.counter0 }}{% else %}{{ forloop.counter }}{% endif %}</td>
                         <td>
                             <a href="{% url 'event-detail' member.event.id %}" style="font-weight:600;color:#1e293b;text-decoration:none;">
-                                {{ member.event }}
+                                {{ member.event|truncatechars:52 }}
                             </a>
+                            <div style="font-size:11px; color:#6366f1; font-weight:700;">Mã vé: #{{ member.ticket_code }}</div>
                         </td>
                         <td>
                             <div class="d-flex align-items-center">
-                                <div class="avatar-sm mr-2">{{ member.user|slice:":1"|upper }}</div>
-                                <span style="font-weight:600;color:#374151;font-size:13px;">{{ member.user }}</span>
+                                <div class="avatar-sm mr-2">{{ member.user.first_name|default:member.user.username|slice:":1"|upper }}</div>
+                                <div>
+                                    <div style="font-weight:700;color:#1e293b;font-size:13px;">{{ member.user.get_full_name|default:member.user.username }}</div>
+                                    <div style="font-size:11px;color:#64748b;">@{{ member.user.username }}{% if member.user.email %} • {{ member.user.email }}{% endif %}</div>
+                                </div>
                             </div>
                         </td>
                         <td>
@@ -190,22 +196,26 @@
     </div>
 
     {% if is_paginated %}
-    <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center px-4">
+    <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center flex-wrap px-4" style="gap:10px;">
         <div style="font-size:13px; color:#64748b;">
-            Trang <strong>{{ page_obj.number }}</strong> / {{ paginator.num_pages }}
+            Hiển thị <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong> / <strong>{{ paginator.count }}</strong> người tham dự (Trang <strong>{{ page_obj.number }}/{{ paginator.num_pages }}</strong>)
         </div>
         <nav>
-            <ul class="pagination pagination-sm mb-0">
+            <ul class="pagination pagination-sm mb-0 flex-wrap">
                 {% if page_obj.has_previous %}
-                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">« Trước</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_event_id %}&event_id={{ selected_event_id }}{% endif %}{% if selected_status %}&attend_status={{ selected_status }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}">« Trước</a></li>
                 {% endif %}
                 {% for num in paginator.page_range %}
-                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
-                </li>
+                    {% if num == 1 or num == paginator.num_pages or num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}{% if selected_event_id %}&event_id={{ selected_event_id }}{% endif %}{% if selected_status %}&attend_status={{ selected_status }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% elif num == page_obj.number|add:'-3' or num == page_obj.number|add:'3' %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
                 {% endfor %}
                 {% if page_obj.has_next %}
-                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Sau »</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_event_id %}&event_id={{ selected_event_id }}{% endif %}{% if selected_status %}&attend_status={{ selected_status }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}">Sau »</a></li>
                 {% endif %}
             </ul>
         </nav>

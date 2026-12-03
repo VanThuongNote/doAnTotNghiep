@@ -10,7 +10,7 @@ from datetime import date as _date
 import json
 from django.shortcuts import render
 from django.contrib.auth.models import User
-from django.db.models import Count, Q
+from django.db.models import Case, Count, IntegerField, Q, Value, When
 
 from events.models import (
     EventCategory,
@@ -57,6 +57,11 @@ def dashboard(request):
     events_base_qs = (
         Event.objects.select_related('category', 'organizer', 'eventimage')
         .annotate(
+            is_active_order=Case(
+                When(status='active', then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            ),
             annotated_registered=Count(
                 'eventmember',
                 filter=~Q(eventmember__attend_status__in=['cancelled', 'waitlist']),
@@ -68,7 +73,7 @@ def dashboard(request):
                 distinct=True,
             ),
         )
-        .order_by('-status', 'start_date', '-id')
+        .order_by('is_active_order', '-start_date', '-id')
     )
 
     featured_qs = events_base_qs.exclude(status__in=['deleted', 'disabled', 'cancel'])

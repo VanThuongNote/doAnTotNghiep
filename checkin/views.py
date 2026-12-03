@@ -269,6 +269,19 @@ class JoinEventListView(LoginRequiredMixin, ListView):
                 qs = qs.filter(attend_status__in=['attending', 'completed', 'present'])
             else:
                 qs = qs.filter(attend_status=attend_status)
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            q_cond = (
+                Q(user__username__icontains=q)
+                | Q(user__first_name__icontains=q)
+                | Q(user__last_name__icontains=q)
+                | Q(user__email__icontains=q)
+                | Q(event__name__icontains=q)
+            )
+            resolved = _resolve_member_from_code(q)
+            if resolved:
+                q_cond = q_cond | Q(pk=resolved.pk)
+            qs = qs.filter(q_cond)
         return qs
 
     def get_context_data(self, **kwargs):
@@ -276,13 +289,22 @@ class JoinEventListView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         base_qs = self.get_base_queryset()
         event_id = self.request.GET.get('event_id', '')
+        agg = base_qs.aggregate(
+            total_c=Count('id'),
+            attended_c=Count('id', filter=Q(attend_status__in=['attending', 'completed', 'present'])),
+            waiting_c=Count('id', filter=Q(attend_status='waiting')),
+            waitlist_c=Count('id', filter=Q(attend_status='waitlist')),
+            absent_c=Count('id', filter=Q(attend_status='absent')),
+        )
         context['events'] = Event.objects.all().order_by('-start_date', '-id')
         context['selected_event_id'] = int(event_id) if event_id and str(event_id).isdigit() else None
         context['selected_status'] = self.request.GET.get('attend_status', '').strip()
-        context['total_count'] = base_qs.count()
-        context['attended_count'] = base_qs.filter(attend_status__in=['attending', 'completed', 'present']).count()
-        context['waiting_count'] = base_qs.filter(attend_status='waiting').count()
-        context['absent_count'] = base_qs.filter(attend_status='absent').count()
+        context['search_q'] = self.request.GET.get('q', '').strip()
+        context['total_count'] = agg['total_c'] or 0
+        context['attended_count'] = agg['attended_c'] or 0
+        context['waiting_count'] = agg['waiting_c'] or 0
+        context['waitlist_count'] = agg['waitlist_c'] or 0
+        context['absent_count'] = agg['absent_c'] or 0
         return context
 
 
