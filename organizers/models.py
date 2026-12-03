@@ -166,3 +166,4 @@ class EventProposal(models.Model):
         if not self.estimated_fee:
             return "0 đ (Được tài trợ / Nội bộ)"
         return f"{int(self.estimated_fee):,}".replace(",", ".") + " đ"
+

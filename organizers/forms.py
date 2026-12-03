@@ -101,3 +101,4 @@ class EventProposalForm(forms.ModelForm):
                 self.add_error('start_time', msg)
 
         return cleaned
+

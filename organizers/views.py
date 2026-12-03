@@ -275,3 +275,4 @@ def manage_event_proposals(request):
         'rejected_count': EventProposal.objects.filter(status='rejected').count(),
     }
     return render(request, 'events/manage_proposals.html', context)
+

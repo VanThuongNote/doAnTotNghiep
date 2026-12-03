@@ -12,3 +12,4 @@ urlpatterns = [
     path('proposals/my/', my_event_proposals, name='my-event-proposals'),
     path('proposals/manage/', manage_event_proposals, name='manage-event-proposals'),
 ]
+

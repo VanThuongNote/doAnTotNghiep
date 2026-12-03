@@ -28,12 +28,13 @@
             <a class="btn btn-info btn-sm font-weight-bold text-white" href="{% url 'event-calendar' %}" style="border-radius:10px;">
                 <i class="fas fa-calendar-alt mr-1"></i>Lịch & Bản đồ
             </a>
-            <a class="btn btn-warning btn-sm font-weight-bold text-dark" href="{% url 'submit-event-proposal' %}" style="border-radius:10px;">
-                <i class="fas fa-handshake mr-1"></i>Đăng ký tổ chức SK
-            </a>
             {% if user.is_staff or user.is_superuser %}
             <a class="btn btn-light btn-sm font-weight-bold" href="{% url 'event-create' %}" style="border-radius:10px;">
                 <i class="fas fa-plus mr-1"></i>Tạo sự kiện
+            </a>
+            {% else %}
+            <a class="btn btn-warning btn-sm font-weight-bold text-dark" href="{% url 'submit-event-proposal' %}" style="border-radius:10px;" title="Liên hệ Người quản lý để xin mở một sự kiện mới">
+                <i class="fas fa-handshake mr-1"></i>Liên hệ mở sự kiện mới
             </a>
             {% endif %}
         </div>
@@ -115,10 +116,7 @@
                         <i class="{% if event.id in wished_event_ids %}fas{% else %}far{% endif %} fa-heart"></i>
                     </a>
                     {% endif %}
-                    <a class="btn btn-warning btn-sm font-weight-bold text-dark" href="{% url 'submit-event-proposal' %}" style="border-radius:10px;">
-                <i class="fas fa-handshake mr-1"></i>Đăng ký tổ chức SK
-            </a>
-            {% if user.is_staff or user.is_superuser %}
+                    {% if user.is_staff or user.is_superuser %}
                     <a href="{% url 'event-edit' event.pk %}" class="btn btn-warning btn-sm text-white" title="Chỉnh sửa">
                         <i class="fa fa-edit"></i>
                     </a>
@@ -179,10 +177,7 @@
                             </td>
                             <td>
                                 {% if event.status == 'active' %}
-                                    <a class="btn btn-warning btn-sm font-weight-bold text-dark" href="{% url 'submit-event-proposal' %}" style="border-radius:10px;">
-                <i class="fas fa-handshake mr-1"></i>Đăng ký tổ chức SK
-            </a>
-            {% if user.is_staff or user.is_superuser %}
+                                    {% if user.is_staff or user.is_superuser %}
                                     <a href="{% url 'update-event-status' event.id %}" class="attend-badge attend-present" style="text-decoration:none;">
                                         <i class="fas fa-circle" style="font-size:7px;"></i>Đang hoạt động
                                     </a>
@@ -190,10 +185,7 @@
                                     <span class="attend-badge attend-present"><i class="fas fa-circle" style="font-size:7px;"></i>Đang hoạt động</span>
                                     {% endif %}
                                 {% elif event.status == 'completed' %}
-                                    <a class="btn btn-warning btn-sm font-weight-bold text-dark" href="{% url 'submit-event-proposal' %}" style="border-radius:10px;">
-                <i class="fas fa-handshake mr-1"></i>Đăng ký tổ chức SK
-            </a>
-            {% if user.is_staff or user.is_superuser %}
+                                    {% if user.is_staff or user.is_superuser %}
                                     <a href="{% url 'update-event-status' event.id %}" class="status-badge status-completed" style="text-decoration:none;">
                                         <i class="fas fa-check-circle" style="font-size:10px;"></i>Hoàn thành
                                     </a>
@@ -201,10 +193,7 @@
                                     <span class="status-badge status-completed"><i class="fas fa-check-circle" style="font-size:10px;"></i>Hoàn thành</span>
                                     {% endif %}
                                 {% else %}
-                                    <a class="btn btn-warning btn-sm font-weight-bold text-dark" href="{% url 'submit-event-proposal' %}" style="border-radius:10px;">
-                <i class="fas fa-handshake mr-1"></i>Đăng ký tổ chức SK
-            </a>
-            {% if user.is_staff or user.is_superuser %}
+                                    {% if user.is_staff or user.is_superuser %}
                                     <a href="{% url 'update-event-status' event.id %}" class="status-badge status-danger" style="text-decoration:none;">{{ event.status|title }}</a>
                                     {% else %}
                                     <span class="status-badge status-inactive">{{ event.status|title }}</span>
@@ -218,10 +207,7 @@
                                 <a href="{% url 'event-detail' event.pk %}" class="action-btn action-btn-info mr-1" title="Chi tiết">
                                     <i class="fas fa-eye"></i>
                                 </a>
-                                <a class="btn btn-warning btn-sm font-weight-bold text-dark" href="{% url 'submit-event-proposal' %}" style="border-radius:10px;">
-                <i class="fas fa-handshake mr-1"></i>Đăng ký tổ chức SK
-            </a>
-            {% if user.is_staff or user.is_superuser %}
+                                {% if user.is_staff or user.is_superuser %}
                                 <a href="{% url 'event-edit' event.pk %}" class="action-btn action-btn-warning mr-1" title="Sửa">
                                     <i class="fas fa-edit"></i>
                                 </a>

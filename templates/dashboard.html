@@ -138,17 +138,21 @@
 
             <div class="d-flex flex-wrap mt-3" style="gap:10px;">
                 <a href="{% url 'event-list' %}" class="btn btn-light font-weight-bold text-dark" style="border-radius:12px;">
-                    <i class="fas fa-compass mr-1 text-primary"></i>Khám phá tất cả ({{ event }} sự kiện)
+                    <i class="fas fa-compass mr-1 text-primary"></i>Xem tất cả ({{ event }} sự kiện)
                 </a>
-                <a href="{% url 'submit-event-proposal' %}" class="btn btn-warning font-weight-bold text-dark" style="border-radius:12px;">
-                    <i class="fas fa-handshake mr-1"></i>Liên hệ Tổ chức Sự kiện
+                {% if is_admin %}
+                <a href="{% url 'event-create' %}" class="btn btn-warning font-weight-bold text-dark" style="border-radius:12px;">
+                    <i class="fas fa-calendar-plus mr-1"></i>Tạo sự kiện mới
+                </a>
+                <a href="{% url 'manage-event-proposals' %}" class="btn btn-outline-light font-weight-bold" style="border-radius:12px;">
+                    <i class="fas fa-tasks mr-1"></i>Duyệt đề xuất mở sự kiện ({{ pending_proposals_count }})
+                </a>
+                {% else %}
+                <a href="{% url 'submit-event-proposal' %}" class="btn btn-warning font-weight-bold text-dark" style="border-radius:12px;" title="Dành cho CLB / Doanh nghiệp muốn liên hệ Quản lý để thuê hội trường mở sự kiện mới">
+                    <i class="fas fa-handshake mr-1"></i>Liên hệ Quản lý để mở sự kiện mới
                 </a>
                 <a href="{% url 'organizer-directory' %}" class="btn btn-outline-light font-weight-bold" style="border-radius:12px;">
-                    <i class="fas fa-building mr-1"></i>Cơ quan Tổ chức & Biểu phí
-                </a>
-                {% if is_admin and pending_proposals_count > 0 %}
-                <a href="{% url 'manage-event-proposals' %}?status=pending" class="btn btn-danger font-weight-bold" style="border-radius:12px;">
-                    <i class="fas fa-bell mr-1"></i>{{ pending_proposals_count }} Yêu cầu Tổ chức chờ duyệt!
+                    <i class="fas fa-building mr-1"></i>Đơn vị tổ chức & Biểu phí
                 </a>
                 {% endif %}
             </div>

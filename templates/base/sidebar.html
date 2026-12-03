@@ -95,17 +95,19 @@
           <a href="{% url 'organizer-directory' %}"
             class="nav-link {% if request.resolver_match.url_name == 'organizer-directory' %}active{% endif %}">
             <i class="nav-icon fas fa-building" style="color:#fcd34d;"></i>
-            <p>Cơ quan Tổ chức & Phí</p>
+            <p>Đơn vị Tổ chức & Biểu phí</p>
           </a>
         </li>
 
+        {% if not user.is_staff and not user.is_superuser %}
         <li class="nav-item">
           <a href="{% url 'submit-event-proposal' %}"
             class="nav-link {% if request.resolver_match.url_name == 'submit-event-proposal' %}active{% endif %}">
             <i class="nav-icon fas fa-handshake" style="color:#f472b6;"></i>
-            <p>Đăng ký Tổ chức SK</p>
+            <p>Liên hệ mở sự kiện mới</p>
           </a>
         </li>
+        {% endif %}
 
         {% if user.is_authenticated %}
           {% if user.is_staff or user.is_superuser %}
