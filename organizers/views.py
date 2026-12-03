@@ -218,7 +218,7 @@ def manage_event_proposals(request):
                 )
 
                 try:
-                    from events.management.commands.seed_it_events import generate_tech_banner
+                    from events.banner_utils import generate_tech_banner
                     palettes = [
                         ((15, 23, 42), (30, 64, 175), (56, 189, 248)),
                         ((17, 24, 39), (6, 95, 70), (52, 211, 153)),
