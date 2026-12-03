@@ -8,13 +8,15 @@
 
 ## 📌 Giới Thiệu
 
-**Hệ Thống Quản Lý Sự Kiện** là nền tảng web toàn diện được xây dựng bằng **Python / Django 6** và **MySQL**, giúp chuẩn hóa và tự động hóa toàn bộ quy trình tổ chức sự kiện tại trường đại học hoặc doanh nghiệp:
+**Hệ Thống Quản Lý Sự Kiện** là nền tảng web được xây dựng bằng **Python / Django 6** và **MySQL**, giúp chuẩn hóa và tự động hóa toàn bộ quy trình tổ chức, tiếp nhận đề xuất tổ chức, phát hành vé QR và điểm danh sự kiện quy mô từ nhỏ đến lớn:
 
-- **Quản lý sự kiện trọn vòng đời:** Lập kế hoạch, tạo lịch trình diễn giả (Agenda), định vị tọa độ bản đồ số, kiểm soát chỉ tiêu chỗ ngồi và trạng thái sự kiện.
-- **Đăng ký & Hàng đợi thông minh (Smart Auto-Waitlist):** Đăng ký 1 chạm, tự động xếp hàng đợi khi hết chỗ và tự động đôn vé (`FIFO`) kèm thông báo Email/In-app ngay khi có người hủy vé.
-- **Vé điện tử QR Offline:** Tự động phát hành vé dạng thẻ lên máy bay (*Boarding Pass*) đính kèm mã QR sinh cục bộ (`Base64 PNG`), hoạt động 100% không phụ thuộc API bên thứ ba.
-- **Điểm danh QR Chống Gian Lận Kép (Anti-Cheat Check-in):** Quét mã QR qua Camera hoặc nhập mã trực tiếp, tích hợp kiểm tra vị trí **GPS Geofencing** (bán kính $\le 200\text{m}$ theo công thức Haversine) và **Khung giờ điểm danh hợp lệ** (mở cổng trước 60 phút), đồng thời tự động khóa mã QR đối với vé bị đánh dấu Vắng mặt.
-- **Cộng điểm rèn luyện, Phân hạng thành viên & Cấp chứng nhận:** Tự động cộng/thu hồi điểm thưởng khi điểm danh, vinh danh Top 3 trên Bảng xếp hạng và cấp **Giấy chứng nhận điện tử (Certificate of Attendance)** chuẩn A4 bảo mật bằng mã băm `SHA-256`.
+- **Cổng Sự kiện Công khai (Xem trước không cần đăng ký):** Khách vãng lai có thể xem ngay danh sách sự kiện nổi bật trên Trang chính (`/`), xem chi tiết, lọc theo chuyên đề / mức phí / quy mô, xem Lịch & Bản đồ tương tác; khi muốn đăng ký vé mới cần đăng nhập (tự động chuyển hướng về sự kiện vừa chọn qua `?next=`).
+- **Quản lý Cơ quan Tổ chức, Biểu phí & Phê duyệt mở Sự kiện:** Cho phép cá nhân/đơn vị muốn tổ chức sự kiện liên hệ Người quản lý, tra cứu bảng biểu phí theo quy mô, gửi yêu cầu tổ chức (`EventProposal`) để Người quản lý (Admin) thẩm định và phê duyệt tạo sự kiện chính thức.
+- **Kiểm soát xung đột Địa điểm & Khung giờ:** Tự động ngăn chặn đặt trùng **cùng địa điểm + trùng khung giờ** (`start_time` – `end_time`), nhưng vẫn cho phép tổ chức nhiều sự kiện tại **cùng 1 địa điểm nếu khác khung giờ** (ví dụ: ca sáng `08:00–11:30` và ca chiều `13:30–17:00`).
+- **Quản lý Sự kiện quy mô lớn (hàng trăm – hàng nghìn người tham gia):** Gắn nhãn phân loại quy mô (`Quy mô lớn ≥200 chỗ`, `Đại sự kiện ≥500 chỗ`), chống lố chỗ ngồi khi đăng ký đồng thời bằng khóa giao dịch CSDL (`transaction.atomic` + `select_for_update`), tối ưu truy vấn (`Database Index` + `aggregate`/`annotate`), phân trang & tìm kiếm Server ở cả cổng Check-in lẫn Danh sách người tham dự.
+- **Đăng ký & Hàng đợi thông minh (Smart Auto-Waitlist `FIFO`):** Đăng ký 1 chạm, tự động xếp hàng đợi khi hết chỗ và tự động đôn vé kèm thông báo khi có người hủy vé.
+- **Vé điện tử QR Offline & Điểm danh Chống Gian Lận Kép:** Vé dạng *Boarding Pass* sinh QR cục bộ (`Base64 PNG`), quét Camera hoặc nhập mã kết hợp **GPS Geofencing** ($\le 200\text{m}$ theo công thức Haversine), **Khung giờ điểm danh** (mở trước 60 phút) và tự khóa QR khi bị đánh dấu Vắng mặt.
+- **Điểm rèn luyện, Xếp hạng & Chứng nhận A4 (`SHA-256`):** Tự động cộng/thu hồi điểm thưởng, vinh danh Podium Top 3 và cấp Giấy chứng nhận điện tử chuẩn A4 có mã xác thực duy nhất.
 
 ---
 
@@ -22,11 +24,11 @@
 
 | Thành phần | Công nghệ / Thư viện |
 |---|---|
-| **Backend** | Python 3.12, Django 6.0.3 (`django-crispy-forms`, `django-ckeditor`, `django-TempMail` / SMTP) |
+| **Backend** | Python 3.12, Django 6.0.3 (`django-crispy-forms`, `crispy-bootstrap4`, `django-ckeditor`, `django-betterforms`, `python-dotenv`) |
 | **Frontend** | HTML5, CSS3, JavaScript (ES6), Bootstrap 4, AdminLTE 3, FontAwesome 5 |
 | **Cơ sở dữ liệu** | MySQL 8.x (`mysqlclient`) & hỗ trợ SQLite3 dự phòng (`DB_ENGINE=sqlite3`) |
-| **Bản đồ & Lịch** | Leaflet.js + Đa lớp bản đồ (CartoDB Voyager, Esri Satellite, OpenStreetMap), FullCalendar |
-| **Mã QR & Chống gian lận** | Sinh mã QR Offline (`Pillow` / ma trận QR nội bộ), Quét Camera (`html5-qrcode`), Định vị GPS (`Geolocation API` + Haversine) |
+| **Bản đồ & Lịch** | Leaflet.js + Bản đồ 3 lớp (**OpenStreetMap Chuẩn**, **Esri Đường phố**, **Esri Vệ tinh**), FullCalendar |
+| **Mã QR & Chống gian lận** | Sinh mã QR Offline (`Pillow` / `events/qr_utils.py`), Quét Camera (`html5-qrcode`), Định vị GPS (`Geolocation API` + Haversine) |
 | **Biểu đồ & Báo cáo** | Chart.js (Thống kê trực quan), OpenPyXL (Xuất báo cáo Excel `.xlsx`), iCalendar (`.ics`), In ấn / Xuất PDF A4 |
 | **Công cụ phát triển** | Visual Studio Code, MySQL Workbench, Git / GitHub |
 
@@ -34,32 +36,28 @@
 
 ## ✨ Các Chức Năng Nổi Bật
 
-### 1. Phân hệ Quản trị viên / Ban tổ chức (Admin)
-- **Dashboard Điều hành Trực quan:** Thống kê tổng quan theo thời gian thực, biểu đồ phân bố sự kiện theo danh mục, tỷ lệ điểm danh/vắng mặt và danh sách sự kiện sắp diễn ra.
-- **Quản lý Danh mục & Sự kiện:** Tạo, chỉnh sửa, xóa danh mục và sự kiện với trình soạn thảo văn bản phong phú (CKEditor), upload ảnh bìa, thiết lập lịch trình các phiên diễn giả (`EventAgenda`) và ghim tọa độ trực tiếp trên bản đồ 3 lớp (*Đường phố / Vệ tinh / OSM Chuẩn*).
-- **Cổng Điểm danh QR Chống Gian Lận (`/events/checkin/`):**
-  - Quét mã QR trực tiếp bằng Camera điện thoại/laptop hoặc chọn từ danh sách theo sự kiện (AJAX không tải lại trang, có âm báo thành công/cảnh báo).
-  - **Kiểm tra GPS Geofencing:** Đối chiếu khoảng cách thực tế từ thiết bị đến tọa độ sự kiện ($\le 200\text{m}$).
-  - **Kiểm tra Khung giờ (Time Window):** Chỉ mở điểm danh tự động từ 60 phút trước giờ bắt đầu đến khi kết thúc sự kiện (hỗ trợ nút *Admin Override* cho Ban tổ chức trong trường hợp đặc biệt).
-  - Quản lý trạng thái linh hoạt: *Check-in*, *Đánh dấu Vắng mặt*, *Hủy Check-in / Khôi phục chờ* hoặc *Đánh dấu Vắng mặt hàng loạt* cho những người không đến.
-- **Quản lý Thành viên, Điểm thưởng & Xuất báo cáo:**
-  - Tự động cộng điểm thưởng (`points`) khi Check-in và tự động thu hồi điểm nếu hủy Check-in hoặc chuyển sang Vắng mặt.
-  - Xuất danh sách người tham gia, trạng thái điểm danh và thông tin liên hệ ra file **Excel (`.xlsx`)** định dạng chuẩn.
+### 1. Phân hệ Người quản lý / Ban tổ chức (Admin: `is_staff` / `is_superuser`)
+- **Dashboard Điều hành Trực quan:** Thống kê theo thời gian thực (Tổng sự kiện, Đề xuất chờ duyệt, Vé đã phát, Tỷ lệ điểm danh), biểu đồ phân bố theo danh mục và bộ lọc sự kiện trên Trang chính.
+- **Quản lý Đơn vị Tổ chức, Biểu phí & Duyệt Yêu cầu Mở Sự kiện (`/events/organizers/`, `/events/proposals/manage/`):**
+  - Quản lý danh bạ cơ quan tổ chức (`EventOrganizer`: Khoa/Viện, CLB/Đoàn-Hội, Doanh nghiệp, Cơ quan ngoài).
+  - Thẩm định đề xuất xin tổ chức (`EventProposal`), điều chỉnh/chốt mức phí dịch vụ, kiểm tra tự động xung đột địa điểm – khung giờ và phê duyệt để hệ thống tự khởi tạo `Event` + `EventAgenda` + ảnh banner công khai lên Trang chính.
+- **Quản lý Danh mục & Sự kiện:** Tạo, sửa, xóa danh mục và sự kiện với CKEditor, ảnh bìa, lịch trình diễn giả (`EventAgenda`), quy mô chỗ ngồi, phí vé tham dự, phí tổ chức và ghim tọa độ bản đồ 3 lớp.
+- **Cổng Quét QR Check-in tốc độ cao (`/events/checkin/`):**
+  - Quét mã QR bằng Camera hoặc thao tác AJAX không tải lại trang, hỗ trợ phân trang **30 người/trang**, lọc theo sự kiện/trạng thái và tìm kiếm trực tiếp trên Server theo tên, tài khoản, email, mã vé.
+  - Kiểm tra **GPS Geofencing** ($\le 200\text{m}$) và **Khung giờ điểm danh** (mở trước 60 phút, có nút *Admin Override* khi cần).
+  - Chốt vắng mặt hàng loạt (`mark_all_waiting_absent`) chỉ với 1 cú click khi kết thúc sự kiện đông người.
+- **Quản lý Người tham dự & Xuất Excel (`/events/join-event-list/`, `/events/export/excel/`):** Phân trang 15 người/trang, tìm kiếm Server xuyên suốt các trang, cộng/thu hồi điểm tự động và xuất danh sách ra file **Excel (`.xlsx`)** định dạng chuẩn.
 
-### 2. Phân hệ Người dùng / Sinh viên (User)
-- **Khám phá Sự kiện Đa chiều:** Tìm kiếm theo từ khóa, lọc theo danh mục/trạng thái, xem trên **Lịch sự kiện (FullCalendar)** hoặc **Bản đồ sự kiện tương tác**.
-- **Đăng ký 1 chạm & Hàng đợi Tự động (Smart Auto-Waitlist):**
-  - Tự động kiểm tra giới hạn chỗ ngồi (`maximum_attende`) và hạn đăng ký.
-  - Khi sự kiện đã đủ chỗ, sinh viên có thể bấm **"Đăng ký vào Hàng đợi (Waitlist)"**. Ngay khi có người hủy vé chính thức, hệ thống tự động đôn người đầu tiên trong hàng đợi lên danh sách chính thức và gửi thông báo.
-- **Quản lý Vé của tôi (`Boarding Pass` UI):**
-  - Giao diện vé máy bay hiện đại với bộ lọc nhanh (*Tất cả, Chờ điểm danh, Đã điểm danh, Hàng đợi, Vắng mặt*).
-  - **Khóa QR an toàn:** Vé ở trạng thái *Vắng mặt* sẽ tự động bị làm mờ và đóng dấu khóa mã QR để ngăn chặn quét lại trái phép.
-  - Hỗ trợ đồng bộ lịch sự kiện vào **Google Calendar**, tải tệp **iCalendar (`.ics`)** hoặc in vé nhanh.
-- **Giấy Chứng nhận Điện tử (`SHA-256` Certificate):** Sinh viên hoàn thành điểm danh (`attending`) được cấp ngay Giấy chứng nhận chuẩn A4 có mã xác thực `CERT-...` duy nhất, hỗ trợ in màu hoặc lưu PDF.
-- **Hạng Thành viên & Bảng Vinh danh (Gamification):**
-  - Tích lũy điểm sự kiện để thăng hạng: **Tân Binh CNTT** $\rightarrow$ **Thành Viên Tích Cực** ($\ge 100$ điểm) $\rightarrow$ **Chuyên Gia Sự Kiện** ($\ge 300$ điểm) $\rightarrow$ **Đại Sứ Công Nghệ** ($\ge 500$ điểm).
-  - Bảng xếp hạng vinh danh **Podium Top 3** sinh viên tích cực nhất.
-- **Tiện ích Cá nhân & Bảo mật:** Danh sách yêu thích (Wishlist), đánh giá 1–5 sao & bình luận sau sự kiện, trung tâm thông báo In-app, cập nhật hồ sơ cá nhân và khôi phục mật khẩu bằng **mã OTP 6 số qua Email**.
+### 2. Phân hệ Khách tham quan & Người dùng / Sinh viên (Guest / User)
+- **Xem Sự kiện Tự do Không Cần Đăng Ký Tài Khoản:** Truy cập trực tiếp Trang chính (`/`), Danh sách sự kiện (`/events/event-list/`), Chi tiết sự kiện, Chuyên đề, Lịch & Bản đồ, và Danh bạ Đơn vị Tổ chức & Biểu phí.
+- **Liên hệ Người quản lý để Mở Sự kiện Mới (`/events/proposals/create/`):** Cá nhân/đơn vị xem bảng biểu phí tham khảo, chọn địa điểm và khung giờ (tự kiểm tra trùng lịch), gửi đề xuất tới Ban Quản Lý và theo dõi kết quả duyệt tại `/events/proposals/my/`.
+- **Đăng ký Vé 1 Chạm & Hàng đợi Tự động (`Smart Auto-Waitlist FIFO`):**
+  - Khóa giao dịch CSDL chống vượt quá sức chứa khi hàng trăm người bấm đăng ký cùng lúc.
+  - Khi đủ chỗ, người dùng có thể bấm **"Vào Danh Sách Chờ (Waitlist)"**; ngay khi có người hủy vé, hệ thống tự động đôn người xếp đầu (`FIFO`) lên vé chính thức và gửi thông báo.
+- **Vé Điện Tử `Boarding Pass` & Giấy Chứng Nhận A4 (`SHA-256`):**
+  - Quản lý vé cá nhân tại `/events/my-tickets/`, tự động làm mờ và khóa QR nếu vé ở trạng thái *Vắng mặt*.
+  - Đồng bộ **Google Calendar**, tải lịch **`.ics`**, nhận **Giấy chứng nhận điện tử** chuẩn A4 sau khi điểm danh thành công.
+- **Hạng Thành Viên, Wishlist & Bảo mật:** Tích điểm thăng hạng (*Tân Binh CNTT* $\rightarrow$ *Thành Viên Tích Cực* $\rightarrow$ *Chuyên Gia Sự Kiện* $\rightarrow$ *Đại Sứ Công Nghệ*), Bảng vinh danh Top 3, Đánh giá 1–5 sao, Thông báo In-app và Khôi phục mật khẩu bằng **OTP 6 số qua Email**.
 
 ---
 
@@ -101,11 +99,10 @@ pip install -r requirements.txt
    CHARACTER SET utf8mb4
    COLLATE utf8mb4_unicode_ci;
    ```
-2. Cấu hình thông tin kết nối MySQL trong `event_management/settings.py` (hoặc đặt biến môi trường `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`):
-   - Mặc định: `NAME='quanlysukien'`, `USER='root'`, `PASSWORD='2111'`, `HOST='127.0.0.1'`, `PORT='3306'`.
+2. Cấu hình thông tin kết nối MySQL bằng biến môi trường `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` (hoặc chỉnh trực tiếp trong `event_management/settings.py`; mặc định `NAME='quanlysukien'`, `USER='root'`, `PASSWORD=''`, `HOST='localhost'`, `PORT='3306'`).
 
 #### Cách B: Sử dụng SQLite3 (Chạy thử nhanh không cần cài MySQL)
-Chỉ cần đặt biến môi trường `DB_ENGINE=sqlite3` trước khi chạy lệnh:
+Đặt biến môi trường `DB_ENGINE=sqlite3` trước khi chạy lệnh:
 ```powershell
 $env:DB_ENGINE="sqlite3"
 ```
@@ -118,18 +115,20 @@ python manage.py migrate
 
 ### Bước 5: Tạo dữ liệu mẫu tự động (Khuyến nghị khi Demo)
 
-Dự án tích hợp sẵn lệnh `seed_it_events` giúp khởi tạo tự động **10 danh mục CNTT/AI**, **14+ sự kiện công nghệ** (kèm ảnh banner, tọa độ bản đồ, lịch trình diễn giả) và **4 tài khoản sinh viên mẫu**:
+- Khởi tạo **10+ danh mục CNTT/AI**, **14+ sự kiện công nghệ**, cơ quan tổ chức mẫu, ảnh banner, tọa độ bản đồ và 4 tài khoản sinh viên mẫu (`user1`..`user4`):
+  ```bash
+  python manage.py seed_it_events
+  ```
+- *(Tùy chọn cho kịch bản Đơn vị tổ chức & Sự kiện đông người)* Đóng vai 3 Đơn vị tổ chức tạo **3 sự kiện mới** (gồm 2 sự kiện cùng hội trường nhưng khác khung giờ sáng/chiều), **1 đề xuất đang chờ duyệt** và nạp sẵn **250 sinh viên tham gia mẫu** (`sv22ct001`..`sv22ct250`) để trình diễn phân trang & xuất Excel:
+  ```bash
+  python manage.py seed_organizer_large_demo
+  ```
+- Nếu muốn tạo tài khoản Quản trị viên (Superuser) riêng:
+  ```bash
+  python manage.py createsuperuser
+  ```
 
-```bash
-python manage.py seed_it_events
-```
-
-Nếu muốn tạo thêm tài khoản Quản trị viên (Superuser) riêng:
-```bash
-python manage.py createsuperuser
-```
-
-### Bước 6: Khởi động Server
+### Bước 6: Khởi động Server & Chạy kiểm thử
 
 ```bash
 python manage.py runserver
@@ -137,53 +136,89 @@ python manage.py runserver
 
 Truy cập ứng dụng tại: **http://127.0.0.1:8000/**
 
-> 💡 **Mẹo quét QR bằng điện thoại:** Khi chạy trên mạng LAN hoặc triển khai lên Cloud (Render, Railway, VPS) / dùng `ngrok http 8000` có giao thức **HTTPS**, bạn có thể dùng điện thoại mở trực tiếp trang `/events/checkin/` để quét mã QR trên vé của người tham dự bằng Camera sau.
+Chạy bộ kiểm thử tự động (Unit Tests):
+```powershell
+$env:DB_ENGINE="sqlite3"; python manage.py test
+```
+
+> 💡 **Mẹo quét QR bằng điện thoại:** Khi triển khai lên Cloud / HTTPS hoặc dùng `ngrok http 8000`, bạn có thể mở trang `/events/checkin/` trực tiếp trên điện thoại để quét mã QR trên vé của người tham dự bằng Camera sau.
 
 ---
 
-## 🔑 Tài Khoản Dùng Thử (Sau khi chạy `seed_it_events`)
+## 🔑 Tài Khoản Dùng Thử (Sau khi chạy lệnh `seed`)
 
 | Vai trò | Tên đăng nhập (`username`) | Mật khẩu (`password`) | Ghi chú dữ liệu mẫu |
 |---|---|---|---|
-| **Quản trị viên (Admin)** | *(Tạo bằng `createsuperuser`)* | *(Do bạn đặt)* | Toàn quyền quản lý sự kiện, quét QR điểm danh, xuất Excel |
-| **Sinh viên mẫu 1** | `user1` | `123456azz` | Có sẵn vé Đã điểm danh (kèm Chứng nhận A4), Chờ điểm danh & Vắng mặt |
-| **Sinh viên mẫu 2** | `user2` | `123456azz` | Có sẵn vé Đã điểm danh, Chờ điểm danh & Điểm thưởng tích lũy |
-| **Sinh viên mẫu 3** | `user3` | `123456azz` | Có sẵn vé tham gia các sự kiện AI / Cloud / Cybersecurity |
-| **Sinh viên mẫu 4** | `user4` | `123456azz` | Có sẵn vé tham gia sự kiện & điểm xếp hạng trên Bảng vinh danh |
+| **Người quản lý (Admin)** | *(Tạo bằng `createsuperuser`)* | *(Do bạn đặt)* | Toàn quyền duyệt yêu cầu tổ chức, tạo sự kiện, quét QR điểm danh, xuất Excel |
+| **Thành viên / Đại diện ĐV 1** | `user1` | `123456azz` | Có sẵn vé Đã điểm danh (Chứng nhận A4), Chờ điểm danh, Vắng mặt & đề xuất đã gửi |
+| **Thành viên / Đại diện ĐV 2–4** | `user2`, `user3`, `user4` | `123456azz` | Dữ liệu vé tham gia sự kiện, điểm thưởng xếp hạng & đề xuất tổ chức |
+| **250 Sinh viên demo quy mô lớn** | `sv22ct001` .. `sv22ct250` | `123456azz` | Được tạo khi chạy `seed_organizer_large_demo` cho sự kiện 260 chỗ |
 
 ---
 
 ## 📂 Cấu Trúc Thư Mục Dự Án
 
+Mã nguồn được tổ chức theo mô hình module hóa theo từng nhóm chức năng nghiệp vụ rõ ràng (giữ nguyên `app_label = 'events'` ở tầng Model để bảo toàn toàn bộ bảng dữ liệu & migrations MySQL):
+
 ```text
 DATN/
-├── event_management/                  # Cấu hình lõi của dự án Django
-│   ├── settings.py                    # Cấu hình Database, Email SMTP, Static/Media, Bảo mật
-│   ├── urls.py                        # Định tuyến URL gốc (Auth, Dashboard, OTP, Events)
-│   ├── views.py                       # Xử lý Dashboard phân quyền, Đăng nhập/Đăng ký, OTP Email, Hồ sơ
-│   └── forms.py                       # Biểu mẫu Đăng nhập, Đăng ký, Cập nhật Profile
-├── events/                            # Ứng dụng chính quản lý sự kiện
+├── event_management/                  # Cấu hình lõi & Điều hành Trang chính
+│   ├── settings.py                    # Cấu hình MySQL/SQLite, SMTP Email, Static/Media, Bảo mật
+│   ├── urls.py                        # Định tuyến URL gốc (Dashboard, Accounts, Notifications, Events)
+│   ├── views.py                       # Trang chính Công khai (/) + Dashboard điều hành theo quyền
+│   └── forms.py                       # Re-export các biểu mẫu dùng chung
+├── events/                            # Phân hệ lõi Sự kiện & Tiện ích chung (app_label='events')
 │   ├── management/commands/
-│   │   └── seed_it_events.py          # Lệnh tự động sinh dữ liệu mẫu CNTT/AI & tài khoản demo
-│   ├── migrations/                    # Lịch sử khởi tạo và nâng cấp bảng CSDL (0001 -> 0007)
-│   ├── models.py                      # Định nghĩa 13 Models (Event, EventMember, UserCoin, OTP, v.v.)
-│   ├── views.py                       # Logic sự kiện, Check-in QR chống gian lận, Auto-Waitlist, Xuất Excel
-│   ├── qrcode_utils.py                # Bộ sinh mã QR Offline (Base64 PNG) không cần mạng ngoài
-│   ├── forms.py                       # Biểu mẫu tạo/sửa Sự kiện, Hình ảnh, Lịch trình (Agenda)
+│   │   ├── seed_it_events.py          # Sinh dữ liệu mẫu danh mục, sự kiện CNTT/AI & tài khoản user1..user4
+│   │   └── seed_organizer_large_demo.py # Sinh 3 sự kiện đơn vị tổ chức + 1 đề xuất chờ duyệt + 250 SV mẫu
+│   ├── migrations/                    # Lịch sử khởi tạo và nâng cấp bảng CSDL (0001 -> 0008)
+│   ├── models.py                      # Định nghĩa Event, EventImage, EventAgenda, EventFeedback (& re-export 16 Models)
+│   ├── views.py                       # Tạo/Sửa/Xóa sự kiện, Chi tiết, Tìm kiếm, Lịch & Bản đồ, Xuất Excel/.ics
+│   ├── forms.py                       # EventForm (kiểm tra trùng Địa điểm + Khung giờ, phí vé/phí tổ chức)
+│   ├── qr_utils.py                    # Bộ sinh mã QR Offline (Base64 PNG) không cần API ngoài
+│   ├── notifications.py               # Hàm tạo & gửi thông báo In-app / Email
+│   ├── context_processors.py          # Đưa số thông báo chưa đọc vào toàn bộ giao diện
 │   ├── admin.py                       # Cấu hình trang quản trị Django Admin
-│   ├── urls.py                        # Định tuyến chi tiết cho phân hệ `/events/`
+│   ├── urls.py                        # Định tuyến `/events/...` (kết nối thêm categories, organizers, checkin, rewards)
 │   └── tests.py                       # Bộ kiểm thử tự động (Unit Tests)
-├── templates/                         # Giao diện người dùng (HTML5 / Django Templates / AdminLTE 3)
+├── organizers/                        # Phân hệ Cơ quan Tổ chức, Biểu phí & Duyệt Đề xuất
+│   ├── models.py                      # EventOrganizer (Đơn vị tổ chức), EventProposal (Yêu cầu mở sự kiện)
+│   ├── views.py                       # Danh bạ & Biểu phí, Gửi yêu cầu, Admin duyệt/từ chối & tự tạo Event
+│   ├── forms.py                       # EventOrganizerForm, EventProposalForm (kiểm tra trùng lịch)
+│   └── urls.py                        # /events/organizers/, /events/proposals/...
+├── checkin/                           # Phân hệ Đăng ký Vé, Auto-Waitlist, QR Check-in & Chứng nhận
+│   ├── models.py                      # EventMember, EventUserWishList (kèm Index tối ưu truy vấn lớn)
+│   ├── views.py                       # Đăng ký khóa giao dịch atomic, Waitlist FIFO, Check-in QR phân trang/AJAX
+│   ├── forms.py                       # EventMemberForm, EventUserWishListForm
+│   └── urls.py                        # /events/join/, /events/checkin/, /events/join-event-list/, /events/ticket/...
+├── categories/                        # Phân hệ Danh mục Sự kiện & Phân quyền Admin
+│   ├── models.py                      # EventCategory, JobCategory
+│   ├── views.py                       # AdminRequiredMixin, @admin_required & CRUD Danh mục
+│   ├── forms.py                       # EventCategoryForm
+│   └── urls.py                        # /events/category-list/, /events/create-category/, ...
+├── rewards/                           # Phân hệ Điểm rèn luyện & Bảng vinh danh
+│   ├── models.py                      # UserCoin
+│   ├── views.py                       # Cộng/thu hồi điểm tự động, Hạng thành viên & Podium Top 3
+│   ├── forms.py                       # UserCoinForm
+│   └── urls.py                        # /events/user-mark/, /events/create-user-mark/
+├── accounts/                          # Phân hệ Tài khoản, Hồ sơ & Khôi phục mật khẩu OTP
+│   ├── models.py                      # UserProfile, PasswordResetOTP
+│   ├── views.py                       # Đăng nhập (?next=), Đăng ký, Quên mật khẩu OTP 6 số, Hồ sơ
+│   ├── forms.py                       # LoginForm, RegisterForm, UserUpdateForm, ProfileUpdateForm
+│   └── urls.py                        # /login/, /register/, /forgot-password/, /profile/, /settings/
+├── notifications/                     # Phân hệ Thông báo In-app & Cấu hình Email
+│   ├── models.py                      # Notification, NotificationSetting
+│   ├── views.py                       # Xem, đánh dấu đã đọc, xóa thông báo
+│   └── urls.py                        # /notifications/...
+├── templates/                         # Giao diện HTML5 / Django Templates / AdminLTE 3
 │   ├── base/                          # Khung giao diện chung (base, header, navbar, sidebar, footer, js)
-│   ├── events/                        # Giao diện sự kiện, Vé QR, Cổng Check-in, Bản đồ, Chứng nhận A4
-│   ├── dashboard.html                 # Bảng điều khiển cá nhân hóa theo quyền Admin / Sinh viên
-│   ├── login.html / register.html     # Giao diện xác thực người dùng
-│   ├── forgot_password.html           # Giao diện khôi phục mật khẩu bằng OTP 6 số
-│   └── profile.html                   # Giao diện quản lý hồ sơ cá nhân
+│   ├── events/                        # Giao diện sự kiện, Đơn vị tổ chức, Duyệt đề xuất, Vé QR, Check-in, Bản đồ
+│   └── dashboard.html                 # Trang chính Công khai & Dashboard điều hành
+├── docs/                              # Tài liệu mô tả các phân hệ (Authentication, Dashboard, Event, QR Check-in)
 ├── static/                            # Tài nguyên tĩnh (CSS, JavaScript, Fonts, Plugins)
 ├── media/                             # Tài nguyên tải lên (Banner sự kiện, Avatar người dùng)
-├── manage.py                          # Công cụ dòng lệnh quản lý dự án Django
-└── requirements.txt                   # Danh sách các gói thư viện Python của dự án
+├── manage.py                          # Công cụ dòng lệnh Django
+└── requirements.txt                   # Danh sách thư viện Python
 ```
 
 ---
