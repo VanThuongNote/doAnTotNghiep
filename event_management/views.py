@@ -1,17 +1,16 @@
 """
 Views của thư mục Điều hành Trung tâm (event_management/views.py):
-- Xử lý trực tiếp Trang chủ Tổng quan & Biểu đồ Thống kê (dashboard).
-- Liên kết các Views từ các thư mục chức năng riêng biệt:
-  + accounts/views.py      : Đăng nhập, Đăng ký, Quên mật khẩu OTP 6 số, Hồ sơ cá nhân & Cài đặt
-  + notifications/views.py : Trung tâm Thông báo In-app
+- Xử lý Trang Chính / Cổng Sự Kiện Công Khai & Bảng điều khiển (dashboard).
+  + Hỗ trợ Khách chưa đăng nhập xem trực tiếp các sự kiện trên Trang chính mà không cần đăng ký tài khoản.
+  + Hỗ trợ lọc nhanh sự kiện theo Danh mục / Mức phí / Quy mô ngay trên Trang chính.
+  + Giữ đầy đủ thống kê & biểu đồ điều hành cho Quản trị viên và Thành viên đã đăng nhập.
 """
 
 from datetime import date as _date
 import json
 from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from events.models import (
     EventCategory,
@@ -19,6 +18,8 @@ from events.models import (
     EventMember,
     EventUserWishList,
     UserCoin,
+    EventProposal,
+    EventOrganizer,
 )
 
 from accounts.views import (
@@ -38,63 +39,144 @@ from notifications.views import (
 )
 
 
-@login_required(login_url='login')
 def dashboard(request):
     """
-    Trang tổng quan hệ thống.
-    Hiển thị thống kê: số danh mục, số sự kiện, số người dùng, sự kiện hoàn thành,
-    kèm biểu đồ thống kê thực tế (Chart.js) và danh sách sự kiện gần nhất.
+    Trang chính hệ thống (Public Portal + Role-based Dashboard):
+    - Khách vãng lai (chưa đăng nhập): Xem ngay các Sự kiện nổi bật trên Trang chính, lọc theo chuyên đề,
+      xem mức phí & cơ quan tổ chức; khi thích mới bấm Đăng nhập để đăng ký tham gia.
+    - Sinh viên / Thành viên: Xem Sự kiện nổi bật + Vé QR sắp tới + Hạng & Điểm thưởng cá nhân.
+    - Quản trị viên (Admin): Xem Sự kiện trên trang chính + Số liệu điều hành, Yêu cầu xin tổ chức chờ duyệt & Biểu đồ.
     """
-    user_count = User.objects.count()
-    event_ctg = EventCategory.objects.count()
-    event_count = Event.objects.count()
-    complete_event = Event.objects.filter(status='completed').count()
-    active_event = Event.objects.filter(status='active').count()
-    events = Event.objects.select_related('category').order_by('-start_date')[:10]
+    is_auth = request.user.is_authenticated
+    is_admin = is_auth and (request.user.is_staff or request.user.is_superuser)
+
+    selected_cat = request.GET.get('cat', '').strip()
+    fee_filter = request.GET.get('fee', '').strip()
+
+    # Truy vấn tối ưu 1 lần với annotate (chịu tải tốt cho sự kiện đông người tham gia)
+    events_base_qs = (
+        Event.objects.select_related('category', 'organizer', 'eventimage')
+        .annotate(
+            annotated_registered=Count(
+                'eventmember',
+                filter=~Q(eventmember__attend_status__in=['cancelled', 'waitlist']),
+                distinct=True,
+            ),
+            annotated_waitlist=Count(
+                'eventmember',
+                filter=Q(eventmember__attend_status='waitlist'),
+                distinct=True,
+            ),
+        )
+        .order_by('-status', 'start_date', '-id')
+    )
+
+    featured_qs = events_base_qs.exclude(status__in=['deleted', 'disabled', 'cancel'])
+    if selected_cat.isdigit():
+        featured_qs = featured_qs.filter(category_id=int(selected_cat))
+    if fee_filter == 'free':
+        featured_qs = featured_qs.filter(ticket_price=0)
+    elif fee_filter == 'paid':
+        featured_qs = featured_qs.filter(ticket_price__gt=0)
+    elif fee_filter == 'large':
+        featured_qs = featured_qs.filter(maximum_attende__gte=200)
+
+    featured_events = list(featured_qs[:9])
+    recent_events = list(events_base_qs[:10])
 
     categories = EventCategory.objects.annotate(
         num_events=Count('event', distinct=True),
         num_members=Count('event__eventmember', distinct=True),
-    ).order_by('priority')[:8]
+    ).order_by('priority')
 
-    cat_labels = [c.name for c in categories]
-    cat_event_counts = [c.num_events for c in categories]
-    cat_member_counts = [c.num_members for c in categories]
+    cat_chart = list(categories[:8])
+    cat_labels = [c.name for c in cat_chart]
+    cat_event_counts = [c.num_events for c in cat_chart]
+    cat_member_counts = [c.num_members for c in cat_chart]
 
-    if request.user.is_staff or request.user.is_superuser:
+    user_count = User.objects.count()
+    event_ctg = categories.count()
+    event_count = Event.objects.count()
+    complete_event = Event.objects.filter(status='completed').count()
+    active_event = Event.objects.filter(status='active').count()
+    organizer_count = EventOrganizer.objects.filter(status='active').count()
+    pending_proposals_count = EventProposal.objects.filter(status='pending').count() if is_admin else 0
+
+    if is_admin:
         member_qs = EventMember.objects.all()
-    else:
+    elif is_auth:
         member_qs = EventMember.objects.filter(user=request.user)
+    else:
+        member_qs = EventMember.objects.all()
 
-    attended_cnt = member_qs.filter(attend_status__in=['attending', 'completed', 'present']).count()
-    waiting_cnt = member_qs.filter(attend_status='waiting').count()
-    absent_cnt = member_qs.filter(attend_status='absent').count()
-
-    is_admin = request.user.is_staff or request.user.is_superuser
-    my_coin = UserCoin.objects.filter(user=request.user).first()
-    upcoming_tickets = (
-        EventMember.objects.filter(
-            user=request.user,
-            attend_status__in=['waiting', 'waitlist'],
-            event__end_date__gte=_date.today(),
-        )
-        .select_related('event', 'event__category')
-        .order_by('event__start_date')[:4]
+    agg_stats = member_qs.aggregate(
+        att=Count('id', filter=Q(attend_status__in=['attending', 'completed', 'present'])),
+        wait=Count('id', filter=Q(attend_status='waiting')),
+        abs=Count('id', filter=Q(attend_status='absent')),
     )
+    attended_cnt = agg_stats['att'] or 0
+    waiting_cnt = agg_stats['wait'] or 0
+    absent_cnt = agg_stats['abs'] or 0
+
+    if is_auth:
+        my_coin = UserCoin.objects.filter(user=request.user).first()
+        my_registered = EventMember.objects.filter(user=request.user).exclude(attend_status='cancelled').count()
+        my_points = int(my_coin.gain_coin or 0) if my_coin else 0
+        my_tier = my_coin.tier_info if my_coin else None
+        my_wish_count = EventUserWishList.objects.filter(user=request.user).count()
+        upcoming_tickets = (
+            EventMember.objects.filter(
+                user=request.user,
+                attend_status__in=['waiting', 'waitlist'],
+                event__end_date__gte=_date.today(),
+            )
+            .select_related('event', 'event__category')
+            .order_by('event__start_date')[:4]
+        )
+        wished_event_ids = set(
+            EventUserWishList.objects.filter(user=request.user).values_list('event_id', flat=True)
+        )
+        joined_event_ids = set(
+            EventMember.objects.filter(user=request.user)
+            .exclude(attend_status__in=['cancelled', 'waitlist'])
+            .values_list('event_id', flat=True)
+        )
+        waitlist_event_ids = set(
+            EventMember.objects.filter(user=request.user, attend_status='waitlist')
+            .values_list('event_id', flat=True)
+        )
+    else:
+        my_registered = 0
+        my_points = 0
+        my_tier = None
+        my_wish_count = 0
+        upcoming_tickets = []
+        wished_event_ids = set()
+        joined_event_ids = set()
+        waitlist_event_ids = set()
 
     context = {
         'is_admin': is_admin,
-        'my_registered': EventMember.objects.filter(user=request.user).exclude(attend_status='cancelled').count(),
-        'my_points': int(my_coin.gain_coin or 0) if my_coin else 0,
-        'my_tier': my_coin.tier_info if my_coin else None,
-        'my_wish_count': EventUserWishList.objects.filter(user=request.user).count(),
+        'featured_events': featured_events,
+        'categories_all': categories,
+        'selected_cat': int(selected_cat) if selected_cat.isdigit() else None,
+        'fee_filter': fee_filter,
+        'wished_event_ids': wished_event_ids,
+        'joined_event_ids': joined_event_ids,
+        'waitlist_event_ids': waitlist_event_ids,
+        'organizer_count': organizer_count,
+        'pending_proposals_count': pending_proposals_count,
+        'my_registered': my_registered,
+        'my_points': my_points,
+        'my_tier': my_tier,
+        'my_wish_count': my_wish_count,
         'upcoming_tickets': upcoming_tickets,
         'user_count': user_count,
         'event_ctg': event_ctg,
         'event': event_count,
         'complete_event': complete_event,
         'active_event': active_event,
-        'events': events,
+        'events': recent_events,
         'chart_cat_labels': json.dumps(cat_labels, ensure_ascii=False),
         'chart_cat_events': json.dumps(cat_event_counts),
         'chart_cat_members': json.dumps(cat_member_counts),

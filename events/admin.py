@@ -16,6 +16,8 @@ from .models import (
     NotificationSetting,
     EventFeedback,
     PasswordResetOTP,
+    EventOrganizer,
+    EventProposal,
 )
 
 
@@ -28,9 +30,23 @@ class EventCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Event)
 class EventAdmin(MapAdmin):
-    list_display = ('name', 'category', 'venue', 'start_date', 'end_date', 'maximum_attende', 'points', 'status')
-    search_fields = ('name', 'venue')
+    list_display = ('name', 'category', 'organizer_name', 'venue', 'start_date', 'start_time', 'end_time', 'ticket_price', 'maximum_attende', 'status')
+    search_fields = ('name', 'venue', 'organizer_name')
     list_filter = ('status', 'category', 'scheduled_status')
+
+
+@admin.register(EventOrganizer)
+class EventOrganizerAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'unit_type', 'contact_person', 'phone', 'email', 'status')
+    search_fields = ('name', 'code', 'contact_person', 'phone')
+    list_filter = ('unit_type', 'status')
+
+
+@admin.register(EventProposal)
+class EventProposalAdmin(admin.ModelAdmin):
+    list_display = ('event_name', 'organizer_name', 'contact_person', 'venue', 'start_date', 'start_time', 'end_time', 'expected_attendees', 'estimated_fee', 'status')
+    list_filter = ('status', 'unit_type', 'category')
+    search_fields = ('event_name', 'organizer_name', 'contact_person', 'venue')
 
 
 @admin.register(EventMember)

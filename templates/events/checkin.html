@@ -206,25 +206,47 @@
 
             <!-- Registered Members Table -->
             <div class="checkin-card">
-                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap" style="border-radius:16px 16px 0 0; gap:8px;">
-                    <div>
-                        <h5 style="font-weight:800; color:#1e293b; margin:0; font-size:16px;">
-                            Danh sách người tham gia {% if selected_event_id %}(Sự kiện #{{ selected_event_id }}){% endif %}
-                        </h5>
-                        <span class="text-muted" style="font-size:12px;">
-                            Tổng: <strong>{{ event_members|length }}</strong> người • Đã vắng: <strong class="text-danger" id="statTotalAbsent">{{ total_absent }}</strong>
-                        </span>
+                <div class="card-header bg-white border-bottom py-3" style="border-radius:16px 16px 0 0;">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap:8px;">
+                        <div>
+                            <h5 style="font-weight:800; color:#1e293b; margin:0; font-size:16px;">
+                                Danh sách người tham gia {% if selected_event_id %}(Sự kiện #{{ selected_event_id }}){% endif %}
+                            </h5>
+                            <span class="text-muted" style="font-size:12px;">
+                                Khớp bộ lọc: <strong>{{ filtered_count }}</strong> người • Đã vắng: <strong class="text-danger" id="statTotalAbsent">{{ total_absent }}</strong> • DS chờ: <strong>{{ total_waitlist|default:0 }}</strong>
+                            </span>
+                        </div>
+                        {% if is_admin %}
+                        <form method="POST" action="{% url 'event-checkin' %}" onsubmit="return confirm('Đánh dấu VẮNG MẶT cho tất cả những người đang ở trạng thái Chờ điểm danh?');" style="margin:0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="mark_all_waiting_absent">
+                            {% if selected_event_id %}<input type="hidden" name="event_id" value="{{ selected_event_id }}">{% endif %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm font-weight-bold" style="border-radius:8px;">
+                                <i class="fas fa-user-times mr-1"></i>Đánh dấu Vắng tất cả người chưa đến
+                            </button>
+                        </form>
+                        {% endif %}
                     </div>
-                    {% if is_admin %}
-                    <form method="POST" action="{% url 'event-checkin' %}" onsubmit="return confirm('Đánh dấu VẮNG MẶT cho tất cả những người đang ở trạng thái Chờ điểm danh?');" style="margin:0;">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="mark_all_waiting_absent">
+
+                    <!-- Thanh tìm kiếm & lọc nhanh chịu tải sự kiện quy mô lớn -->
+                    <form method="GET" action="{% url 'event-checkin' %}" class="form-row align-items-center mt-2">
                         {% if selected_event_id %}<input type="hidden" name="event_id" value="{{ selected_event_id }}">{% endif %}
-                        <button type="submit" class="btn btn-outline-danger btn-sm font-weight-bold" style="border-radius:8px;">
-                            <i class="fas fa-user-times mr-1"></i>Đánh dấu Vắng tất cả người chưa đến
-                        </button>
+                        <div class="col-md-6 mb-2 mb-md-0">
+                            <input type="text" name="q" value="{{ member_query }}" class="form-control form-control-sm" placeholder="🔍 Tìm nhanh theo Họ tên, Tài khoản, Email, Mã vé..." style="border-radius:8px;">
+                        </div>
+                        <div class="col-md-4 mb-2 mb-md-0">
+                            <select name="attend_status" class="form-control form-control-sm" style="border-radius:8px;">
+                                <option value="">-- Tất cả trạng thái --</option>
+                                <option value="waiting" {% if status_filter == 'waiting' %}selected{% endif %}>⏳ Chờ điểm danh</option>
+                                <option value="attending" {% if status_filter == 'attending' %}selected{% endif %}>✅ Đã điểm danh</option>
+                                <option value="waitlist" {% if status_filter == 'waitlist' %}selected{% endif %}>🕒 Danh sách chờ</option>
+                                <option value="absent" {% if status_filter == 'absent' %}selected{% endif %}>❌ Vắng mặt</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary btn-sm btn-block font-weight-bold" style="border-radius:8px;">Lọc</button>
+                        </div>
                     </form>
-                    {% endif %}
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -306,6 +328,19 @@
                             </tbody>
                         </table>
                     </div>
+                    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+                    <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap" style="font-size:13px;">
+                        <span class="text-muted">Trang <strong>{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</strong> (Tổng {{ filtered_count }} người tham dự)</span>
+                        <div>
+                            {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}{% if selected_event_id %}&event_id={{ selected_event_id }}{% endif %}{% if member_query %}&q={{ member_query }}{% endif %}{% if status_filter %}&attend_status={{ status_filter }}{% endif %}" class="btn btn-outline-primary btn-sm" style="border-radius:8px;">← Trang trước</a>
+                            {% endif %}
+                            {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}{% if selected_event_id %}&event_id={{ selected_event_id }}{% endif %}{% if member_query %}&q={{ member_query }}{% endif %}{% if status_filter %}&attend_status={{ status_filter }}{% endif %}" class="btn btn-outline-primary btn-sm ml-1" style="border-radius:8px;">Trang sau →</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

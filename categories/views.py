@@ -43,8 +43,8 @@ def admin_required(view_func):
     return _wrapped_view
 
 
-class EventCategoryListView(LoginRequiredMixin, ListView):
-    login_url = 'login'
+class EventCategoryListView(ListView):
+    """Cho phép khách vãng lai xem danh mục sự kiện mà không cần đăng nhập."""
     model = EventCategory
     template_name = 'events/event_category.html'
     context_object_name = 'event_category'
@@ -83,10 +83,9 @@ class EventCategoryDeleteView(LoginRequiredMixin, AdminRequiredMixin, DeleteView
     success_url = reverse_lazy('event-category-list')
 
 
-@login_required(login_url='login')
 def search_event_category(request):
-    if request.method == 'POST':
-        data = request.POST.get('search', '').strip()
+    data = (request.POST.get('search') or request.GET.get('search') or '').strip()
+    if data:
         event_category = EventCategory.objects.filter(name__icontains=data)
         return render(request, 'events/event_category.html', {'event_category': event_category})
     return redirect('event-category-list')

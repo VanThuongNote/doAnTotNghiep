@@ -17,6 +17,7 @@ from events.models import (
     JobCategory,
     UserCoin,
     UserProfile,
+    EventOrganizer,
 )
 
 
@@ -756,7 +757,63 @@ class Command(BaseCommand):
 
         created_count = 0
         updated_count = 0
-        for edata in it_events:
+
+        # Khởi tạo 4 Cơ quan / Đơn vị tổ chức mẫu
+        org_samples = [
+            {
+                "code": "DAU-CNTT",
+                "name": "Khoa Công Nghệ Thông Tin - ĐH Kiến Trúc Đà Nẵng",
+                "unit_type": "faculty",
+                "contact_person": "TS. Đoàn Duy Bình",
+                "phone": "0236 3880 888",
+                "email": "cntt@dau.edu.vn",
+                "address": "566 Núi Thành, Hải Châu, Đà Nẵng",
+            },
+            {
+                "code": "CLB-ITAI",
+                "name": "CLB Tin học & Trí tuệ Nhân tạo DAU",
+                "unit_type": "club",
+                "contact_person": "Nguyễn Văn Thương",
+                "phone": "0332 966 524",
+                "email": "clbcntt@dau.edu.vn",
+                "address": "Nhà A - ĐH Kiến Trúc Đà Nẵng",
+            },
+            {
+                "code": "FPT-SOFT",
+                "name": "FPT Software Miền Trung",
+                "unit_type": "company",
+                "contact_person": "KS. Trần Quang Minh",
+                "phone": "0236 3958 777",
+                "email": "recruitment.dn@fpt.com",
+                "address": "Khu Đô thị FPT City, Ngũ Hành Sơn, Đà Nẵng",
+            },
+            {
+                "code": "VIETTEL-SEC",
+                "name": " Trung tâm An ninh mạng Viettel Cyber Security",
+                "unit_type": "agency",
+                "contact_person": "ThS. Lê Hoàng Nam",
+                "phone": "0236 6250 111",
+                "email": "vcs.danang@viettel.com.vn",
+                "address": "Công viên Phần mềm Đà Nẵng, Hải Châu, Đà Nẵng",
+            },
+        ]
+        org_objs = []
+        for odata in org_samples:
+            o_obj, _ = EventOrganizer.objects.update_or_create(
+                code=odata["code"],
+                defaults={
+                    "name": odata["name"].strip(),
+                    "unit_type": odata["unit_type"],
+                    "contact_person": odata["contact_person"],
+                    "phone": odata["phone"],
+                    "email": odata["email"],
+                    "address": odata["address"],
+                    "status": "active",
+                },
+            )
+            org_objs.append(o_obj)
+
+        for idx_ev, edata in enumerate(it_events):
             generate_tech_banner(
                 rel_path=edata["img"],
                 title=edata["name"],
@@ -766,6 +823,11 @@ class Command(BaseCommand):
             )
             cat_obj = cat_map[edata["cat"]]
             job_obj = job_map[edata["job"]]
+            ag = edata["agenda"]
+            org_pick = org_objs[idx_ev % len(org_objs)]
+            # Một số bootcamp/chuyên đề doanh nghiệp có lệ phí tài liệu nhỏ, còn lại Miễn phí
+            t_price = 50000 if edata["uid"] in (2026107, 2026111) else (100000 if edata["uid"] == 2026102 else 0)
+            o_fee = 7000000 if edata["max_attende"] >= 300 else (4000000 if org_pick.unit_type in ("company", "agency") else 0)
 
             evt = (
                 Event.objects.filter(uid=edata["uid"]).first()
@@ -773,6 +835,10 @@ class Command(BaseCommand):
             )
             if evt:
                 evt.category = cat_obj
+                evt.organizer = org_pick
+                evt.organizer_name = org_pick.name
+                evt.contact_phone = org_pick.phone
+                evt.contact_email = org_pick.email
                 evt.name = edata["name"]
                 evt.description = edata["description"].strip()
                 evt.job_category = job_obj
@@ -780,9 +846,13 @@ class Command(BaseCommand):
                 evt.venue = edata["venue"]
                 evt.start_date = edata["start_date"]
                 evt.end_date = edata["end_date"]
+                evt.start_time = ag["start_time"]
+                evt.end_time = ag["end_time"]
                 evt.location = edata.get("location", "108.220832,16.047079")
                 evt.points = edata["points"]
                 evt.maximum_attende = edata["max_attende"]
+                evt.ticket_price = t_price
+                evt.organization_fee = o_fee
                 evt.status = "active"
                 evt.updated_user = admin_user
                 evt.save()
@@ -790,6 +860,10 @@ class Command(BaseCommand):
             else:
                 evt = Event.objects.create(
                     category=cat_obj,
+                    organizer=org_pick,
+                    organizer_name=org_pick.name,
+                    contact_phone=org_pick.phone,
+                    contact_email=org_pick.email,
                     name=edata["name"],
                     uid=edata["uid"],
                     description=edata["description"].strip(),
@@ -798,9 +872,13 @@ class Command(BaseCommand):
                     venue=edata["venue"],
                     start_date=edata["start_date"],
                     end_date=edata["end_date"],
+                    start_time=ag["start_time"],
+                    end_time=ag["end_time"],
                     location=edata.get("location", "108.220832,16.047079"),
                     points=edata["points"],
                     maximum_attende=edata["max_attende"],
+                    ticket_price=t_price,
+                    organization_fee=o_fee,
                     created_user=admin_user,
                     updated_user=admin_user,
                     status="active",

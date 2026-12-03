@@ -1,0 +1,162 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block title %}Cơ quan Tổ chức & Biểu phí Sự kiện | Quản lý Sự kiện{% endblock title %}
+{% block breadcrumb_title %}Cơ quan Tổ chức & Biểu phí{% endblock breadcrumb_title %}
+{% block breadcrumb %}Cơ quan tổ chức{% endblock breadcrumb %}
+
+{% block content %}
+<div class="container-fluid py-2">
+    <!-- Hero Banner Liên hệ Tổ chức -->
+    <div class="p-4 mb-4 text-white" style="background:linear-gradient(135deg, #1e1b4b 0%, #4338ca 60%, #6366f1 100%); border-radius:18px; box-shadow:0 8px 30px rgba(67,56,202,0.25);">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <span class="badge badge-warning text-dark px-3 py-1 mb-2" style="border-radius:20px; font-weight:800;">
+                    <i class="fas fa-building mr-1"></i>BAN QUẢN LÝ & ĐIỀU PHỐI SỰ KIỆN
+                </span>
+                <h3 style="font-weight:900; margin-bottom:8px;">Bạn muốn đăng ký tổ chức Hội thảo, Workshop hoặc Sự kiện?</h3>
+                <p style="color:rgba(255,255,255,0.85); font-size:14px; margin-bottom:0;">
+                    Mọi cơ quan, Khoa/Viện, CLB sinh viên hoặc Doanh nghiệp đối tác muốn tổ chức sự kiện vui lòng liên hệ trực tiếp Người quản lý hoặc gửi hồ sơ đề xuất trực tuyến để được kiểm tra lịch hội trường (chống trùng khung giờ) và báo phí dịch vụ minh bạch.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-right mt-3 mt-lg-0">
+                <a href="{% url 'submit-event-proposal' %}" class="btn btn-warning font-weight-bold text-dark px-4 py-2 shadow" style="border-radius:12px;">
+                    <i class="fas fa-paper-plane mr-2"></i>Gửi Yêu Cầu Tổ Chức Sự Kiện
+                </a>
+                {% if is_admin %}
+                <a href="{% url 'manage-event-proposals' %}" class="btn btn-light font-weight-bold px-3 py-2 ml-1 mt-2 mt-xl-0" style="border-radius:12px;">
+                    <i class="fas fa-tasks mr-1 text-primary"></i>Duyệt Yêu Cầu
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng Biểu Phí Thuê Địa Điểm & Tổ Chức Sự Kiện -->
+    <div class="row mb-4">
+        <div class="col-lg-4 mb-3 mb-lg-0">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:16px; border-top:4px solid #10b981 !important;">
+                <div class="card-body p-4">
+                    <span class="badge badge-success px-3 py-1 mb-2" style="border-radius:20px;">ĐƠN VỊ NỘI BỘ TRƯỜNG</span>
+                    <h5 style="font-weight:800; color:#1e293b;">Khoa / Viện / CLB Sinh viên</h5>
+                    <div style="font-size:28px; font-weight:900; color:#059669; margin:10px 0;">Miễn phí <small style="font-size:13px; color:#64748b;">(≤ 300 chỗ)</small></div>
+                    <ul class="pl-3 mb-0 text-muted" style="font-size:13px; line-height:1.8;">
+                        <li>Hỗ trợ miễn phí hội trường, âm thanh, máy chiếu tiêu chuẩn.</li>
+                        <li>Đại sự kiện trên 300 người: Phụ phí hậu cần <strong>1.000.000 đ/buổi</strong>.</li>
+                        <li>Tích hợp sẵn Vé điện tử QR, Hàng đợi FIFO & Cộng điểm rèn luyện.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-3 mb-lg-0">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:16px; border-top:4px solid #4f46e5 !important;">
+                <div class="card-body p-4">
+                    <span class="badge badge-primary px-3 py-1 mb-2" style="border-radius:20px;">QUY MÔ VỪA (≤ 300 CHỖ)</span>
+                    <h5 style="font-weight:800; color:#1e293b;">Doanh nghiệp & Đối tác</h5>
+                    <div style="font-size:28px; font-weight:900; color:#4f46e5; margin:10px 0;">2.000.000 – 4.000.000 đ <small style="font-size:13px; color:#64748b;">/ buổi</small></div>
+                    <ul class="pl-3 mb-0 text-muted" style="font-size:13px; line-height:1.8;">
+                        <li>Phòng Seminar (≤ 100 chỗ): <strong>2.000.000 đ/buổi</strong>.</li>
+                        <li>Hội trường tiêu chuẩn (101–300 chỗ): <strong>4.000.000 đ/buổi</strong>.</li>
+                        <li>Hỗ trợ truyền thông trang chính, quét QR điểm danh & xuất báo cáo Excel.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:16px; border-top:4px solid #f59e0b !important;">
+                <div class="card-body p-4">
+                    <span class="badge badge-warning text-dark px-3 py-1 mb-2" style="border-radius:20px;">ĐẠI SỰ KIỆN (> 300 CHỖ)</span>
+                    <h5 style="font-weight:800; color:#1e293b;">Ngày hội Job Fair / Hội nghị lớn</h5>
+                    <div style="font-size:28px; font-weight:900; color:#d97706; margin:10px 0;">7.000.000 đ <small style="font-size:13px; color:#64748b;">/ buổi</small></div>
+                    <ul class="pl-3 mb-0 text-muted" style="font-size:13px; line-height:1.8;">
+                        <li>Sảnh chính & Hội trường lớn sức chứa 300 – 2.000+ người tham dự.</li>
+                        <li>Cổng Check-in QR chịu tải lớn (đa bàn quét đồng thời, phân trang nhanh).</li>
+                        <li>Cho phép đơn vị tổ chức cấu hình Vé Miễn phí hoặc Vé Có thu phí.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Danh sách Cơ quan / Đơn vị tổ chức -->
+        <div class="{% if is_admin %}col-lg-8{% else %}col-lg-12{% endif %} mb-4">
+            <div class="card border-0 shadow-sm" style="border-radius:16px;">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center" style="border-radius:16px 16px 0 0;">
+                    <h5 style="font-weight:800; color:#1e293b; margin:0; font-size:16px;">
+                        <i class="fas fa-sitemap text-primary mr-2"></i>Danh sách Cơ quan / Đơn vị Tổ chức Sự kiện ({{ organizers|length }})
+                    </h5>
+                    <span class="text-muted" style="font-size:12px;">Hotline Ban Quản Lý: <strong>0236 3880 888</strong> • Email: <strong>cntt@dau.edu.vn</strong></span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead style="background:#f8fafc; font-size:12px; color:#64748b;">
+                                <tr>
+                                    <th style="padding-left:20px;">Mã</th>
+                                    <th>Tên Cơ quan / Đơn vị tổ chức</th>
+                                    <th>Loại hình</th>
+                                    <th>Người đại diện & Liên hệ</th>
+                                    <th class="text-center">Số sự kiện</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for org in organizers %}
+                                <tr>
+                                    <td style="padding-left:20px; font-family:monospace; font-weight:800; color:#4f46e5;">{{ org.code }}</td>
+                                    <td>
+                                        <div style="font-weight:700; color:#1e293b;">{{ org.name }}</div>
+                                        {% if org.address %}<div style="font-size:11.5px; color:#94a3b8;"><i class="fas fa-map-pin mr-1"></i>{{ org.address }}</div>{% endif %}
+                                    </td>
+                                    <td><span class="badge badge-light border">{{ org.get_unit_type_display }}</span></td>
+                                    <td style="font-size:13px;">
+                                        <div style="font-weight:600; color:#334155;"><i class="fas fa-user-tie text-info mr-1"></i>{{ org.contact_person }}</div>
+                                        <div style="font-size:12px; color:#64748b;"><i class="fas fa-phone-alt mr-1"></i>{{ org.phone }} • {{ org.email }}</div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge badge-primary px-2 py-1" style="border-radius:12px;">{{ org.total_events }} sự kiện</span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        Chưa có đơn vị tổ chức nào trong danh bạ. Hãy gửi yêu cầu tổ chức sự kiện đầu tiên!
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if is_admin %}
+        <!-- Form Thêm Cơ quan Tổ chức dành cho Admin -->
+        <div class="col-lg-4 mb-4">
+            <div class="card border-0 shadow-sm" style="border-radius:16px;">
+                <div class="card-header text-white py-3" style="background:linear-gradient(135deg, #4f46e5, #6366f1); border-radius:16px 16px 0 0;">
+                    <h6 style="font-weight:800; margin:0;"><i class="fas fa-plus-circle mr-2"></i>Thêm Cơ quan / Đơn vị Tổ chức</h6>
+                </div>
+                <div class="card-body p-3">
+                    <form method="POST">
+                        {% csrf_token %}
+                        {% for field in form %}
+                        <div class="form-group mb-2">
+                            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:3px;">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                            <div class="text-danger" style="font-size:11.5px;">{{ field.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary btn-block font-weight-bold mt-3" style="border-radius:10px;">
+                            <i class="fas fa-save mr-1"></i>Lưu Đơn vị Tổ chức
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

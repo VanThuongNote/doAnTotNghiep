@@ -36,6 +36,10 @@ class EventMember(models.Model):
     class Meta:
         app_label = 'events'
         unique_together = ['event', 'user']
+        indexes = [
+            models.Index(fields=['event', 'attend_status'], name='evmem_evt_status_idx'),
+            models.Index(fields=['attend_status'], name='evmem_status_idx'),
+        ]
 
     def __str__(self):
         return str(self.user)

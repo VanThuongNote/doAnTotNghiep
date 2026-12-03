@@ -16,25 +16,35 @@
     <div class="user-panel mt-3 mb-2 d-flex align-items-center"
       style="padding:10px 10px; background:rgba(255,255,255,0.06); border-radius:12px; margin:12px 8px !important; border:1px solid rgba(255,255,255,0.08); overflow:visible;">
       <div class="image" style="padding-left:0; flex-shrink:0;">
+        {% if user.is_authenticated %}
         <a href="{% url 'profile' %}">
           <img src="{{ user.profile.avatar_url|default:'/static/img/user.jpg' }}" class="img-circle elevation-2"
             alt="User Image"
             style="cursor:pointer; width:36px; height:36px; object-fit:cover; border:2px solid rgba(165,180,252,0.5);"
             title="Xem hồ sơ">
         </a>
+        {% else %}
+        <img src="{% static 'img/user.jpg' %}" class="img-circle elevation-2" alt="Guest"
+          style="width:36px; height:36px; object-fit:cover; border:2px solid rgba(148,163,184,0.5);">
+        {% endif %}
       </div>
       <div class="info" style="padding:0 0 0 10px; white-space:normal; width:100%;">
+        {% if user.is_authenticated %}
         <a href="{% url 'profile' %}" class="d-block"
           style="color:#f8fafc; font-weight:700; font-size:13px; line-height:1.3; white-space:normal; word-break:break-word;">
-          {% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% else %}Quản trị viên{% endif %}
+          {{ user.get_full_name|default:user.username }}
         </a>
         <div style="font-size:11px; margin-top:3px; line-height:1.2;">
           {% if user.is_staff or user.is_superuser %}
-          <span style="color:#fbbf24; font-weight:600;"><i class="fas fa-crown mr-1"></i>Quản trị viên</span>
+          <span style="color:#fbbf24; font-weight:600;"><i class="fas fa-crown mr-1"></i>Người quản lý</span>
           {% else %}
           <span style="color:#38bdf8; font-weight:600;"><i class="fas fa-user-graduate mr-1"></i>Thành viên</span>
           {% endif %}
         </div>
+        {% else %}
+        <span class="d-block" style="color:#f8fafc; font-weight:700; font-size:13px; line-height:1.3;">Khách tham quan</span>
+        <div style="font-size:11px; margin-top:3px; color:#94a3b8;">Xem sự kiện tự do</div>
+        {% endif %}
       </div>
     </div>
 
@@ -42,18 +52,18 @@
     <nav class="mt-2">
       <ul class="nav nav-pills nav-sidebar flex-column" role="menu">
 
-        <!-- NHÓM 1: KHÁM PHÁ -->
+        <!-- NHÓM 1: CỔNG SỰ KIỆN CÔNG KHAI -->
         <li class="nav-item" style="margin: 6px 12px 4px;">
           <span style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:1.1px;">
-            Khám phá & Sự kiện
+            Cổng Sự kiện & Tổ chức
           </span>
         </li>
 
         <li class="nav-item">
           <a href="{% url 'dashboard' %}"
             class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-            <i class="nav-icon fas fa-th-large" style="color:#a5b4fc;"></i>
-            <p>{% if user.is_staff or user.is_superuser %}Bảng điều khiển{% else %}Tổng quan của tôi{% endif %}</p>
+            <i class="nav-icon fas fa-home" style="color:#a5b4fc;"></i>
+            <p>Trang chính Sự kiện</p>
           </a>
         </li>
 
@@ -61,7 +71,7 @@
           <a href="{% url 'event-list' %}"
             class="nav-link {% if request.resolver_match.url_name == 'event-list' or request.resolver_match.url_name == 'event-detail' %}active{% endif %}">
             <i class="nav-icon fas fa-compass" style="color:#6ee7b7;"></i>
-            <p>Khám phá sự kiện</p>
+            <p>Tất cả sự kiện</p>
           </a>
         </li>
 
@@ -81,117 +91,162 @@
           </a>
         </li>
 
-        {% if user.is_staff or user.is_superuser %}
-        <!-- NHÓM 2 (ADMIN): ĐIỀU HÀNH & ĐIỂM DANH -->
-        <li class="nav-item" style="margin: 14px 12px 4px;">
-          <span style="font-size:10px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:1.1px;">
-            Điều hành & Điểm danh QR
-          </span>
-        </li>
-
         <li class="nav-item">
-          <a href="{% url 'event-checkin' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'event-checkin' %}active{% endif %}">
-            <i class="nav-icon fas fa-qrcode" style="color:#4ade80;"></i>
-            <p>Cổng Quét QR Check-in</p>
+          <a href="{% url 'organizer-directory' %}"
+            class="nav-link {% if request.resolver_match.url_name == 'organizer-directory' %}active{% endif %}">
+            <i class="nav-icon fas fa-building" style="color:#fcd34d;"></i>
+            <p>Cơ quan Tổ chức & Phí</p>
           </a>
         </li>
 
         <li class="nav-item">
-          <a href="{% url 'event-create' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'event-create' %}active{% endif %}">
-            <i class="nav-icon fas fa-calendar-plus" style="color:#34d399;"></i>
-            <p>Tạo sự kiện mới</p>
+          <a href="{% url 'submit-event-proposal' %}"
+            class="nav-link {% if request.resolver_match.url_name == 'submit-event-proposal' %}active{% endif %}">
+            <i class="nav-icon fas fa-handshake" style="color:#f472b6;"></i>
+            <p>Đăng ký Tổ chức SK</p>
           </a>
         </li>
 
-        <li class="nav-item">
-          <a href="{% url 'join-event-list' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'join-event-list' or request.resolver_match.url_name == 'absense-user' or request.resolver_match.url_name == 'complete-event-user' %}active{% endif %}">
-            <i class="nav-icon fas fa-users-cog" style="color:#fbbf24;"></i>
-            <p>Quản lý người tham dự</p>
-          </a>
-        </li>
+        {% if user.is_authenticated %}
+          {% if user.is_staff or user.is_superuser %}
+          <!-- NHÓM 2 (ADMIN / NGƯỜI QUẢN LÝ): ĐIỀU HÀNH & DUYỆT SỰ KIỆN -->
+          <li class="nav-item" style="margin: 14px 12px 4px;">
+            <span style="font-size:10px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:1.1px;">
+              Quản lý & Điểm danh QR
+            </span>
+          </li>
 
-        <li class="nav-item">
-          <a href="{% url 'user-mark' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'user-mark' or request.resolver_match.url_name == 'create-user-mark' %}active{% endif %}">
-            <i class="nav-icon fas fa-trophy" style="color:#f59e0b;"></i>
-            <p>Bảng vinh danh & Điểm</p>
-          </a>
-        </li>
+          <li class="nav-item">
+            <a href="{% url 'manage-event-proposals' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'manage-event-proposals' %}active{% endif %}">
+              <i class="nav-icon fas fa-tasks" style="color:#fb923c;"></i>
+              <p>Duyệt Yêu cầu Tổ chức</p>
+            </a>
+          </li>
 
-        <li class="nav-item">
-          <a href="{% url 'my-tickets' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'my-tickets' or request.resolver_match.url_name == 'event-ticket' %}active{% endif %}">
-            <i class="nav-icon fas fa-ticket-alt" style="color:#38bdf8;"></i>
-            <p>Vé QR của tôi</p>
-          </a>
-        </li>
+          <li class="nav-item">
+            <a href="{% url 'event-checkin' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'event-checkin' %}active{% endif %}">
+              <i class="nav-icon fas fa-qrcode" style="color:#4ade80;"></i>
+              <p>Cổng Quét QR Check-in</p>
+            </a>
+          </li>
 
+          <li class="nav-item">
+            <a href="{% url 'event-create' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'event-create' %}active{% endif %}">
+              <i class="nav-icon fas fa-calendar-plus" style="color:#34d399;"></i>
+              <p>Tạo sự kiện mới</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'join-event-list' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'join-event-list' or request.resolver_match.url_name == 'absense-user' or request.resolver_match.url_name == 'complete-event-user' %}active{% endif %}">
+              <i class="nav-icon fas fa-users-cog" style="color:#fbbf24;"></i>
+              <p>Quản lý người tham dự</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'user-mark' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'user-mark' or request.resolver_match.url_name == 'create-user-mark' %}active{% endif %}">
+              <i class="nav-icon fas fa-trophy" style="color:#f59e0b;"></i>
+              <p>Bảng vinh danh & Điểm</p>
+            </a>
+          </li>
+
+          {% else %}
+          <!-- NHÓM 2 (THÀNH VIÊN): VÉ QR & HOẠT ĐỘNG CÁ NHÂN -->
+          <li class="nav-item" style="margin: 14px 12px 4px;">
+            <span style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:1.1px;">
+              Vé QR & Thành tích
+            </span>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'my-tickets' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'my-tickets' or request.resolver_match.url_name == 'event-ticket' %}active{% endif %}">
+              <i class="nav-icon fas fa-qrcode" style="color:#38bdf8;"></i>
+              <p>Vé QR của tôi</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'my-event-proposals' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'my-event-proposals' %}active{% endif %}">
+              <i class="nav-icon fas fa-file-signature" style="color:#a78bfa;"></i>
+              <p>Yêu cầu tổ chức của tôi</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'join-event-list' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'join-event-list' or request.resolver_match.url_name == 'complete-event-user' or request.resolver_match.url_name == 'absense-user' %}active{% endif %}">
+              <i class="nav-icon fas fa-clipboard-check" style="color:#fbbf24;"></i>
+              <p>Lịch sử tham gia</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'user-mark' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'user-mark' %}active{% endif %}">
+              <i class="nav-icon fas fa-trophy" style="color:#f59e0b;"></i>
+              <p>Hạng & Điểm thưởng</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'event-wish-list' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'event-wish-list' %}active{% endif %}">
+              <i class="nav-icon fas fa-heart" style="color:#fb7185;"></i>
+              <p>Sự kiện yêu thích</p>
+            </a>
+          </li>
+          {% endif %}
+
+          <!-- NHÓM 3: TÀI KHOẢN -->
+          <li class="nav-item" style="margin: 14px 12px 4px;">
+            <span style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:1.1px;">
+              Cá nhân
+            </span>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'profile' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+              <i class="nav-icon fas fa-user-circle" style="color:#94a3b8;"></i>
+              <p>Hồ sơ cá nhân</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="{% url 'settings' %}"
+              class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+              <i class="nav-icon fas fa-sliders-h" style="color:#94a3b8;"></i>
+              <p>Cài đặt</p>
+            </a>
+          </li>
         {% else %}
-        <!-- NHÓM 2 (THÀNH VIÊN): VÉ QR & HOẠT ĐỘNG CÁ NHÂN -->
-        <li class="nav-item" style="margin: 14px 12px 4px;">
-          <span style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:1.1px;">
-            Vé QR & Thành tích
-          </span>
-        </li>
-
-        <li class="nav-item">
-          <a href="{% url 'my-tickets' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'my-tickets' or request.resolver_match.url_name == 'event-ticket' %}active{% endif %}">
-            <i class="nav-icon fas fa-qrcode" style="color:#38bdf8;"></i>
-            <p>Vé QR của tôi</p>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a href="{% url 'join-event-list' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'join-event-list' or request.resolver_match.url_name == 'complete-event-user' or request.resolver_match.url_name == 'absense-user' %}active{% endif %}">
-            <i class="nav-icon fas fa-clipboard-check" style="color:#fbbf24;"></i>
-            <p>Lịch sử tham gia</p>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a href="{% url 'user-mark' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'user-mark' %}active{% endif %}">
-            <i class="nav-icon fas fa-trophy" style="color:#f59e0b;"></i>
-            <p>Hạng & Điểm thưởng</p>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a href="{% url 'event-wish-list' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'event-wish-list' %}active{% endif %}">
-            <i class="nav-icon fas fa-heart" style="color:#fb7185;"></i>
-            <p>Sự kiện yêu thích</p>
-          </a>
-        </li>
+          <!-- NHÓM DÀNH CHO KHÁCH CHƯA ĐĂNG NHẬP -->
+          <li class="nav-item" style="margin: 14px 12px 4px;">
+            <span style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:1.1px;">
+              Tài khoản Tham gia
+            </span>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'login' %}?next={{ request.path }}" class="nav-link">
+              <i class="nav-icon fas fa-sign-in-alt" style="color:#60a5fa;"></i>
+              <p>Đăng nhập lấy Vé QR</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'register' %}?next={{ request.path }}" class="nav-link">
+              <i class="nav-icon fas fa-user-plus" style="color:#34d399;"></i>
+              <p>Đăng ký tài khoản mới</p>
+            </a>
+          </li>
         {% endif %}
-
-        <!-- NHÓM 3: TÀI KHOẢN -->
-        <li class="nav-item" style="margin: 14px 12px 4px;">
-          <span style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:1.1px;">
-            Cá nhân
-          </span>
-        </li>
-
-        <li class="nav-item">
-          <a href="{% url 'profile' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
-            <i class="nav-icon fas fa-user-circle" style="color:#94a3b8;"></i>
-            <p>Hồ sơ cá nhân</p>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a href="{% url 'settings' %}"
-            class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
-            <i class="nav-icon fas fa-sliders-h" style="color:#94a3b8;"></i>
-            <p>Cài đặt</p>
-          </a>
-        </li>
 
       </ul>
     </nav>

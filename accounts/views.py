@@ -18,6 +18,8 @@ from .forms import LoginForm, RegisterForm, ResetPasswordForm
 
 
 def login_page(request):
+    from django.utils.http import url_has_allowed_host_and_scheme
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
     forms = LoginForm()
     if request.method == 'POST':
         forms = LoginForm(request.POST)
@@ -27,19 +29,22 @@ def login_page(request):
             user = authenticate(username=username, password=password)
             if user:
                 login(request, user)
+                if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                    return redirect(next_url)
                 return redirect('dashboard')
             else:
                 messages.error(request, 'Tên đăng nhập hoặc mật khẩu không chính xác!')
-    return render(request, 'login.html', {'form': forms})
+    return render(request, 'login.html', {'form': forms, 'next_url': next_url})
 
 
 def logut_page(request):
     logout(request)
-    return redirect('login')
+    return redirect('dashboard')
 
 
 def register_page(request):
     """Trang đăng ký tài khoản mới cho người dùng."""
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
     if request.user.is_authenticated:
         return redirect('dashboard')
     form = RegisterForm()
@@ -54,8 +59,10 @@ def register_page(request):
                 last_name=form.cleaned_data.get('last_name', ''),
             )
             messages.success(request, f'Đăng ký thành công! Chào mừng {user.username}. Hãy đăng nhập.')
+            if next_url:
+                return redirect(f"/login/?next={next_url}")
             return redirect('login')
-    return render(request, 'register.html', {'form': form})
+    return render(request, 'register.html', {'form': form, 'next_url': next_url})
 
 
 def _send_otp_email_async(user_email: str, username: str, otp_code: str):

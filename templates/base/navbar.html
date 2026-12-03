@@ -9,8 +9,18 @@
       </a>
     </li>
     <li class="nav-item d-none d-sm-inline-block">
-      <a href="{% url 'dashboard' %}" class="nav-link" style="font-weight:600;font-size:13px;">
-        <i class="fas fa-home mr-1" style="color:#4f46e5;"></i> Trang chủ
+      <a href="{% url 'dashboard' %}" class="nav-link" style="font-weight:700;font-size:13px;">
+        <i class="fas fa-home mr-1" style="color:#4f46e5;"></i> Trang chính
+      </a>
+    </li>
+    <li class="nav-item d-none d-md-inline-block">
+      <a href="{% url 'event-list' %}" class="nav-link" style="font-weight:600;font-size:13px;">
+        <i class="fas fa-calendar-alt mr-1 text-success"></i> Sự kiện
+      </a>
+    </li>
+    <li class="nav-item d-none d-lg-inline-block">
+      <a href="{% url 'submit-event-proposal' %}" class="nav-link" style="font-weight:600;font-size:13px;">
+        <i class="fas fa-handshake mr-1 text-warning"></i> Liên hệ Tổ chức Sự kiện
       </a>
     </li>
   </ul>
@@ -18,7 +28,7 @@
   <!-- SEARCH FORM -->
   <form class="form-inline ml-3" action="{% url 'search-event' %}" method="get">
     <div class="input-group input-group-sm">
-      <input class="form-control form-control-navbar" type="search" name="search" value="{{ search_query|default:'' }}" placeholder="Tìm kiếm sự kiện, danh mục..." aria-label="Search" style="width:240px;">
+      <input class="form-control form-control-navbar" type="search" name="search" value="{{ search_query|default:'' }}" placeholder="Tìm sự kiện, đơn vị tổ chức..." aria-label="Search" style="width:230px;">
       <div class="input-group-append">
         <button class="btn btn-navbar" type="submit" title="Tìm kiếm sự kiện">
           <i class="fas fa-search"></i>
@@ -29,7 +39,7 @@
 
   <!-- Right navbar links -->
   <ul class="navbar-nav ml-auto align-items-center">
-
+    {% if user.is_authenticated %}
     <!-- Notification bell dropdown -->
     <li class="nav-item dropdown mr-2" id="notification-dropdown">
       <a class="nav-link" href="#" data-toggle="dropdown" title="Thông báo" style="position:relative;" id="notif-bell-btn">
@@ -39,7 +49,6 @@
         {% endif %}
       </a>
       <div class="dropdown-menu dropdown-menu-right notif-dropdown-menu" style="width:360px;max-height:440px;overflow-y:auto;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.15);border:1px solid #e2e8f0;padding:0;">
-        <!-- Header -->
         <div style="background:linear-gradient(135deg,#4f46e5,#6366f1);padding:16px 18px;border-radius:12px 12px 0 0;">
           <div class="d-flex justify-content-between align-items-center">
             <span style="color:#fff;font-weight:700;font-size:15px;"><i class="fas fa-bell mr-2"></i>Thông báo</span>
@@ -84,7 +93,6 @@
           </div>
         {% endif %}
 
-        <!-- Footer -->
         <div style="padding:10px;text-align:center;border-top:1px solid #f1f5f9;">
           <a href="{% url 'all-notifications' %}" style="font-size:12px;color:#4f46e5;text-decoration:none;font-weight:600;">
             <i class="fas fa-list mr-1"></i>Xem tất cả thông báo
@@ -97,17 +105,16 @@
     <li class="nav-item dropdown">
       <a class="nav-link navbar-user-btn" data-toggle="dropdown" href="#" id="userDropdown">
         <img src="{{ user.profile.avatar_url|default:'/static/img/user.jpg' }}" alt="Avatar" style="object-fit:cover;">
-        <span class="user-name d-none d-md-inline">{% if user.is_authenticated %}{{ user.username }}{% else %}Người dùng{% endif %}</span>
+        <span class="user-name d-none d-md-inline">{{ user.username }}</span>
         <i class="fas fa-chevron-down ml-1" style="font-size:10px;color:#94a3b8;"></i>
       </a>
       <div class="dropdown-menu dropdown-menu-right">
-        <!-- User header -->
         <div class="dropdown-user-header">
           <div class="d-flex align-items-center gap-2" style="gap:12px;">
             <img src="{{ user.profile.avatar_url|default:'/static/img/user.jpg' }}" alt="Avatar" style="width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,0.4);object-fit:cover;">
             <div>
-              <div style="color:#fff;font-weight:700;font-size:14px;">{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% else %}Người dùng{% endif %}</div>
-              <div style="color:rgba(255,255,255,0.7);font-size:12px;">{% if user.is_authenticated %}{{ user.email|default:"Chưa có email" }}{% endif %}</div>
+              <div style="color:#fff;font-weight:700;font-size:14px;">{{ user.get_full_name|default:user.username }}</div>
+              <div style="color:rgba(255,255,255,0.7);font-size:12px;">{{ user.email|default:"Chưa có email" }}</div>
             </div>
           </div>
         </div>
@@ -115,6 +122,10 @@
         <a href="{% url 'profile' %}" class="dropdown-item" id="nav-profile-link">
           <i class="fas fa-user-circle" style="color:#4f46e5;width:18px;"></i>
           Hồ sơ cá nhân
+        </a>
+        <a href="{% url 'my-event-proposals' %}" class="dropdown-item">
+          <i class="fas fa-file-signature" style="color:#10b981;width:18px;"></i>
+          Yêu cầu tổ chức của tôi
         </a>
         <a href="{% url 'settings' %}" class="dropdown-item" id="nav-settings-link">
           <i class="fas fa-cog" style="color:#0ea5e9;width:18px;"></i>
@@ -127,5 +138,18 @@
         </a>
       </div>
     </li>
+    {% else %}
+    <!-- Guest buttons (Xem trước không cần đăng nhập) -->
+    <li class="nav-item mr-2">
+      <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-outline-primary btn-sm font-weight-bold" style="border-radius:10px; padding:5px 14px;">
+        <i class="fas fa-sign-in-alt mr-1"></i>Đăng nhập
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="{% url 'register' %}?next={{ request.path }}" class="btn btn-primary btn-sm font-weight-bold text-white" style="border-radius:10px; padding:5px 14px;">
+        <i class="fas fa-user-plus mr-1"></i>Đăng ký
+      </a>
+    </li>
+    {% endif %}
   </ul>
 </nav>

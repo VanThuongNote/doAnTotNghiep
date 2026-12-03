@@ -13,7 +13,9 @@ from django.http import JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Q, Count
 
 from .models import EventMember, EventUserWishList
 from .forms import EventMemberForm, EventUserWishListForm
@@ -76,57 +78,82 @@ def _promote_next_from_waitlist(event):
 @login_required(login_url='login')
 def join_event_direct(request, pk):
     """
-    Đăng ký tham gia sự kiện 1 chạm và phát vé QR (hỗ trợ Hàng đợi thông minh Auto-Waitlist khi hết chỗ).
+    Đăng ký tham gia sự kiện 1 chạm và phát vé QR:
+    - Bọc khóa giao dịch (transaction.atomic + select_for_update) để chịu tải hàng trăm người đăng ký cùng lúc
+      mà không bao giờ vượt quá giới hạn chỗ ngồi (Overbooking).
+    - Tự động chuyển sang Hàng đợi thông minh Auto-Waitlist (FIFO) khi hết chỗ.
     """
     from events.models import Event
-    event = get_object_or_404(Event, pk=pk)
-    existing = EventMember.objects.filter(event=event, user=request.user).first()
 
-    if existing and existing.attend_status not in ('cancelled', 'waitlist'):
-        messages.info(request, "Bạn đã đăng ký tham gia sự kiện này trước đó. Đây là vé QR của bạn.")
-        return redirect('event-ticket', pk=existing.pk)
+    with transaction.atomic():
+        event = get_object_or_404(Event.objects.select_for_update(), pk=pk)
+        existing = EventMember.objects.select_for_update().filter(event=event, user=request.user).first()
 
-    if existing and existing.attend_status == 'waitlist':
-        messages.info(
-            request,
-            f"⏳ Bạn đang ở vị trí #{existing.waitlist_position} trong Danh sách chờ của sự kiện '{event.name}'."
-        )
-        return redirect('event-ticket', pk=existing.pk)
+        if existing and existing.attend_status not in ('cancelled', 'waitlist'):
+            messages.info(request, "Bạn đã đăng ký tham gia sự kiện này trước đó. Đây là vé QR của bạn.")
+            return redirect('event-ticket', pk=existing.pk)
 
-    if event.status != 'active' or event.is_expired:
-        messages.error(
-            request,
-            f"Rất tiếc! Sự kiện '{event.name}' hiện không mở đăng ký (đã kết thúc hoặc đã đóng)."
-        )
-        return redirect('event-detail', pk=event.pk)
+        if existing and existing.attend_status == 'waitlist':
+            messages.info(
+                request,
+                f"⏳ Bạn đang ở vị trí #{existing.waitlist_position} trong Danh sách chờ của sự kiện '{event.name}'."
+            )
+            return redirect('event-ticket', pk=existing.pk)
 
-    want_waitlist = request.GET.get('waitlist') == '1' or request.POST.get('waitlist') == '1'
-    if event.is_full:
-        if not want_waitlist:
+        if event.status != 'active' or event.is_expired:
             messages.error(
                 request,
-                f"Rất tiếc! Sự kiện '{event.name}' đã đủ số lượng tối đa ({event.maximum_attende} người tham gia). "
-                f"Bạn có thể bấm 'Vào Danh Sách Chờ (Waitlist)' để được tự động đôn lên khi có người hủy vé!"
+                f"Rất tiếc! Sự kiện '{event.name}' hiện không mở đăng ký (đã kết thúc hoặc đã đóng)."
             )
             return redirect('event-detail', pk=event.pk)
 
-        if existing:
-            existing.attend_status = 'waitlist'
-            existing.status = 'active'
-            existing.updated_user = request.user
-            existing.save()
-            member = existing
-        else:
-            member = EventMember.objects.create(
-                event=event,
-                user=request.user,
-                attend_status='waitlist',
-                status='active',
-                created_user=request.user,
-                updated_user=request.user,
-            )
+        want_waitlist = request.GET.get('waitlist') == '1' or request.POST.get('waitlist') == '1'
+        if event.is_full:
+            if not want_waitlist:
+                messages.error(
+                    request,
+                    f"Rất tiếc! Sự kiện '{event.name}' đã đủ số lượng tối đa ({event.maximum_attende} người tham gia). "
+                    f"Bạn có thể bấm 'Vào Danh Sách Chờ (Waitlist)' để được tự động đôn lên khi có người hủy vé!"
+                )
+                return redirect('event-detail', pk=event.pk)
 
-        pos = member.waitlist_position
+            if existing:
+                existing.attend_status = 'waitlist'
+                existing.status = 'active'
+                existing.updated_user = request.user
+                existing.save()
+                member = existing
+            else:
+                member = EventMember.objects.create(
+                    event=event,
+                    user=request.user,
+                    attend_status='waitlist',
+                    status='active',
+                    created_user=request.user,
+                    updated_user=request.user,
+                )
+
+            pos = member.waitlist_position
+            is_waitlisted_now = True
+        else:
+            is_waitlisted_now = False
+            if existing and existing.attend_status == 'cancelled':
+                existing.attend_status = 'waiting'
+                existing.status = 'active'
+                existing.updated_user = request.user
+                existing.save()
+                member = existing
+            else:
+                member = EventMember.objects.create(
+                    event=event,
+                    user=request.user,
+                    attend_status='waiting',
+                    status='active',
+                    created_user=request.user,
+                    updated_user=request.user,
+                )
+
+    if is_waitlisted_now:
         messages.warning(
             request,
             f"⏳ Sự kiện hiện đã đủ chỗ. Bạn đã được xếp vào Danh sách chờ ở vị trí #{pos}! "
@@ -146,23 +173,8 @@ def join_event_direct(request, pk):
         )
         return redirect('event-ticket', pk=member.pk)
 
-    if existing and existing.attend_status == 'cancelled':
-        existing.attend_status = 'waiting'
-        existing.status = 'active'
-        existing.updated_user = request.user
-        existing.save()
-        member = existing
-    else:
-        member = EventMember.objects.create(
-            event=event,
-            user=request.user,
-            attend_status='waiting',
-            status='active',
-            created_user=request.user,
-            updated_user=request.user,
-        )
-
-    messages.success(request, f"🎉 Đăng ký thành công sự kiện: {event.name}! Đã phát hành vé điện tử QR cho bạn.")
+    fee_note = f" (Lệ phí vé: {event.ticket_price_display})" if not event.is_free else ""
+    messages.success(request, f"🎉 Đăng ký thành công sự kiện: {event.name}{fee_note}! Đã phát hành vé điện tử QR cho bạn.")
 
     from events.notifications import create_notification, notify_admins_new_registration
     create_notification(
@@ -375,22 +387,33 @@ def _resolve_member_from_code(code_input: str):
 
 
 def _compute_checkin_stats(user, is_admin: bool, event_id=None):
+    """Tính thống kê điểm danh trong 1 truy vấn SQL aggregate duy nhất (chịu tải tốt cho sự kiện hàng nghìn người)."""
     if is_admin:
-        qs = EventMember.objects.all()
+        qs = EventMember.objects.exclude(attend_status='cancelled')
     else:
-        qs = EventMember.objects.filter(user=user)
+        qs = EventMember.objects.filter(user=user).exclude(attend_status='cancelled')
     if event_id and str(event_id).isdigit():
         qs = qs.filter(event_id=int(event_id))
-    total_reg = qs.count()
-    total_att = qs.filter(attend_status__in=['attending', 'completed', 'present']).count()
-    total_wait = qs.filter(attend_status='waiting').count()
-    total_abs = qs.filter(attend_status='absent').count()
+
+    agg = qs.aggregate(
+        total_reg=Count('id', filter=~Q(attend_status='waitlist')),
+        total_att=Count('id', filter=Q(attend_status__in=['attending', 'completed', 'present'])),
+        total_wait=Count('id', filter=Q(attend_status='waiting')),
+        total_abs=Count('id', filter=Q(attend_status='absent')),
+        total_wl=Count('id', filter=Q(attend_status='waitlist')),
+    )
+    total_reg = agg['total_reg'] or 0
+    total_att = agg['total_att'] or 0
+    total_wait = agg['total_wait'] or 0
+    total_abs = agg['total_abs'] or 0
+    total_wl = agg['total_wl'] or 0
     rate = round((total_att / total_reg * 100), 1) if total_reg > 0 else 0
     return {
         'total_registered': total_reg,
         'total_attended': total_att,
         'total_waiting': total_wait,
         'total_absent': total_abs,
+        'total_waitlist': total_wl,
         'attendance_rate': rate,
     }
 
@@ -790,19 +813,50 @@ def checkin_view(request):
             messages.error(request, "❌ Bạn không thể quét hoặc điểm danh vé của tài khoản khác.")
 
     if is_admin:
-        queryset = EventMember.objects.select_related('event', 'user').all()
-        events = Event.objects.all()
+        queryset = EventMember.objects.select_related('event', 'user').exclude(attend_status='cancelled')
+        events = Event.objects.all().order_by('-start_date', '-id')
     else:
-        queryset = EventMember.objects.select_related('event', 'user').filter(user=request.user)
+        queryset = EventMember.objects.select_related('event', 'user').filter(user=request.user).exclude(attend_status='cancelled')
         events = Event.objects.filter(eventmember__user=request.user).distinct()
 
     if event_id and str(event_id).isdigit():
         queryset = queryset.filter(event_id=int(event_id))
 
+    # Hỗ trợ lọc trạng thái & tìm kiếm nhanh cho sự kiện đông người tham gia (500 - 5000+ người)
+    member_query = request.GET.get('q', '').strip()
+    status_filter = request.GET.get('attend_status', '').strip()
+    if status_filter:
+        if status_filter == 'attending':
+            queryset = queryset.filter(attend_status__in=['attending', 'completed', 'present'])
+        else:
+            queryset = queryset.filter(attend_status=status_filter)
+
+    if member_query:
+        q_cond = (
+            Q(user__username__icontains=member_query)
+            | Q(user__first_name__icontains=member_query)
+            | Q(user__last_name__icontains=member_query)
+            | Q(user__email__icontains=member_query)
+            | Q(event__name__icontains=member_query)
+        )
+        resolved_m = _resolve_member_from_code(member_query)
+        if resolved_m:
+            q_cond = q_cond | Q(pk=resolved_m.pk)
+        queryset = queryset.filter(q_cond)
+
+    ordered_qs = queryset.order_by('-id')
+    paginator = Paginator(ordered_qs, 30)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+
     stats = _compute_checkin_stats(request.user, is_admin, event_id=event_id)
 
     context = {
-        'event_members': queryset.order_by('-id'),
+        'event_members': page_obj,
+        'page_obj': page_obj,
+        'filtered_count': paginator.count,
+        'member_query': member_query,
+        'status_filter': status_filter,
         'events': events,
         'selected_event_id': int(event_id) if event_id and str(event_id).isdigit() else None,
         'scanned_member': scanned_member,
@@ -811,6 +865,7 @@ def checkin_view(request):
         'total_attended': stats['total_attended'],
         'total_waiting': stats['total_waiting'],
         'total_absent': stats['total_absent'],
+        'total_waitlist': stats['total_waitlist'],
         'attendance_rate': stats['attendance_rate'],
         'is_admin': is_admin,
     }

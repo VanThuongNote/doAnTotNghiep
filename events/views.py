@@ -21,7 +21,7 @@ from django.http import HttpResponse, JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q
+from django.db.models import Q, Count
 
 from .models import (
     EventCategory,
@@ -141,15 +141,30 @@ class EventCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView):
         return context
 
 
-class EventListView(LoginRequiredMixin, ListView):
-    login_url = 'login'
+class EventListView(ListView):
+    """Công khai danh sách sự kiện để người dùng xem trước mà không cần đăng nhập."""
     model = Event
     template_name = 'events/event_list.html'
     context_object_name = 'events'
     paginate_by = 12
 
     def get_queryset(self):
-        return Event.objects.select_related('category', 'eventimage').order_by('-start_date', '-id')
+        return (
+            Event.objects.select_related('category', 'organizer', 'eventimage')
+            .annotate(
+                annotated_registered=Count(
+                    'eventmember',
+                    filter=~Q(eventmember__attend_status__in=['cancelled', 'waitlist']),
+                    distinct=True,
+                ),
+                annotated_waitlist=Count(
+                    'eventmember',
+                    filter=Q(eventmember__attend_status='waitlist'),
+                    distinct=True,
+                ),
+            )
+            .order_by('-start_date', '-id')
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -221,8 +236,8 @@ class EventUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView):
         return response
 
 
-class EventDetailView(LoginRequiredMixin, DetailView):
-    login_url = 'login'
+class EventDetailView(DetailView):
+    """Công khai chi tiết sự kiện; khi người dùng thích và bấm Đăng ký mới yêu cầu đăng nhập."""
     model = Event
     template_name = 'events/event_detail.html'
     context_object_name = 'event'
@@ -232,17 +247,23 @@ class EventDetailView(LoginRequiredMixin, DetailView):
         event = self.object
         user = self.request.user
 
-        user_member = EventMember.objects.filter(
-            event=event, user=user
-        ).exclude(attend_status='cancelled').first()
+        if user.is_authenticated:
+            user_member = EventMember.objects.filter(
+                event=event, user=user
+            ).exclude(attend_status='cancelled').first()
+            is_wished = EventUserWishList.objects.filter(event=event, user=user).exists()
+            user_fb = EventFeedback.objects.filter(event=event, user=user).first()
+        else:
+            user_member = None
+            is_wished = False
+            user_fb = None
 
         context['agendas'] = EventAgenda.objects.filter(event=event)
         context['user_member'] = user_member
         context['is_joined'] = user_member is not None and user_member.attend_status != 'waitlist'
         context['is_waitlisted'] = user_member is not None and user_member.attend_status == 'waitlist'
-        context['is_wished'] = EventUserWishList.objects.filter(event=event, user=user).exists()
+        context['is_wished'] = is_wished
         context['feedbacks'] = EventFeedback.objects.filter(event=event).select_related('user')
-        user_fb = EventFeedback.objects.filter(event=event, user=user).first()
         context['user_feedback'] = user_fb
         context['feedback_form'] = EventFeedbackForm(instance=user_fb)
         context['google_calendar_url'] = _build_google_calendar_url(event)
@@ -287,32 +308,50 @@ class CompleteEventList(LoginRequiredMixin, ListView):
         ).distinct().order_by('-id')
 
 
-@login_required(login_url='login')
 def search_event(request):
     data = (request.POST.get('search') or request.GET.get('search') or '').strip()
+    base_qs = Event.objects.select_related('category', 'organizer', 'eventimage').annotate(
+        annotated_registered=Count(
+            'eventmember',
+            filter=~Q(eventmember__attend_status__in=['cancelled', 'waitlist']),
+            distinct=True,
+        ),
+        annotated_waitlist=Count(
+            'eventmember',
+            filter=Q(eventmember__attend_status='waitlist'),
+            distinct=True,
+        ),
+    )
     if data:
-        events = Event.objects.select_related('category', 'eventimage').filter(
+        events = base_qs.filter(
             Q(name__icontains=data)
             | Q(venue__icontains=data)
+            | Q(organizer_name__icontains=data)
             | Q(category__name__icontains=data)
             | Q(job_category__name__icontains=data)
             | Q(description__icontains=data)
         ).distinct().order_by('-start_date', '-id')
     else:
-        events = Event.objects.select_related('category', 'eventimage').order_by('-start_date', '-id')
+        events = base_qs.order_by('-start_date', '-id')
 
-    wished_ids = set(
-        EventUserWishList.objects.filter(user=request.user).values_list('event_id', flat=True)
-    )
-    joined_ids = set(
-        EventMember.objects.filter(user=request.user)
-        .exclude(attend_status__in=['cancelled', 'waitlist'])
-        .values_list('event_id', flat=True)
-    )
-    waitlist_ids = set(
-        EventMember.objects.filter(user=request.user, attend_status='waitlist')
-        .values_list('event_id', flat=True)
-    )
+    if request.user.is_authenticated:
+        wished_ids = set(
+            EventUserWishList.objects.filter(user=request.user).values_list('event_id', flat=True)
+        )
+        joined_ids = set(
+            EventMember.objects.filter(user=request.user)
+            .exclude(attend_status__in=['cancelled', 'waitlist'])
+            .values_list('event_id', flat=True)
+        )
+        waitlist_ids = set(
+            EventMember.objects.filter(user=request.user, attend_status='waitlist')
+            .values_list('event_id', flat=True)
+        )
+    else:
+        wished_ids = set()
+        joined_ids = set()
+        waitlist_ids = set()
+
     return render(request, 'events/event_list.html', {
         'events': events,
         'search_query': data,
@@ -439,7 +478,6 @@ def export_event_members_excel(request):
     return response
 
 
-@login_required(login_url='login')
 def export_event_ics(request, pk):
     """Xuất file lịch chuẩn iCalendar (.ics)."""
     event = get_object_or_404(Event, pk=pk)
@@ -489,20 +527,23 @@ def submit_event_feedback(request, pk):
     return redirect('event-detail', pk=event.pk)
 
 
-@login_required(login_url='login')
 def event_calendar_view(request):
-    """Trang Lịch Sự Kiện Tương Tác (FullCalendar) & Bản Đồ Tổng Thể (Leaflet OpenStreetMap / Esri)."""
-    events_qs = Event.objects.select_related('category', 'job_category', 'eventimage').order_by('start_date', 'id')
+    """Trang Lịch Sự Kiện Tương Tác (FullCalendar) & Bản Đồ Tổng Thể (Công khai cho cả khách chưa đăng nhập)."""
+    events_qs = Event.objects.select_related('category', 'job_category', 'organizer', 'eventimage').order_by('start_date', 'id')
     categories = EventCategory.objects.filter(status='active').order_by('priority', 'id')
 
-    joined_ids = set(
-        EventMember.objects.filter(user=request.user)
-        .exclude(attend_status='cancelled')
-        .values_list('event_id', flat=True)
-    )
-    wished_ids = set(
-        EventUserWishList.objects.filter(user=request.user).values_list('event_id', flat=True)
-    )
+    if request.user.is_authenticated:
+        joined_ids = set(
+            EventMember.objects.filter(user=request.user)
+            .exclude(attend_status='cancelled')
+            .values_list('event_id', flat=True)
+        )
+        wished_ids = set(
+            EventUserWishList.objects.filter(user=request.user).values_list('event_id', flat=True)
+        )
+    else:
+        joined_ids = set()
+        wished_ids = set()
 
     palette = [
         '#4f46e5', '#0ea5e9', '#10b981', '#8b5cf6',

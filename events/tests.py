@@ -16,6 +16,8 @@ from .models import (
     UserCoin,
     EventFeedback,
     PasswordResetOTP,
+    EventOrganizer,
+    EventProposal,
 )
 from .qr_utils import generate_qr_base64
 
@@ -317,4 +319,179 @@ class EventManagementAllPhasesTests(TestCase):
         mem2.refresh_from_db()
         self.assertEqual(mem2.attend_status, 'attending')
         self.assertEqual(UserCoin.objects.get(user=self.user2).gain_coin, 25)
+
+    def test_public_guest_access_and_homepage_events(self):
+        """Kiểm tra khách chưa đăng nhập xem tự do Trang chính, Danh sách & Chi tiết sự kiện, chỉ đăng nhập khi muốn đăng ký."""
+        guest = Client()
+        # 1. Trang chính công khai & có hiển thị sự kiện nổi bật
+        home_res = guest.get(reverse('dashboard'))
+        self.assertEqual(home_res.status_code, 200)
+        self.assertContains(home_res, 'Hội thảo AI &amp; Cloud 2026')
+
+        # 2. Danh sách sự kiện, Chi tiết sự kiện, Lịch & Danh bạ cơ quan tổ chức công khai
+        self.assertEqual(guest.get(reverse('event-list')).status_code, 200)
+        detail_res = guest.get(reverse('event-detail', args=[self.event.pk]))
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertContains(detail_res, 'ĐĂNG NHẬP ĐỂ ĐĂNG KÝ THAM GIA')
+        self.assertEqual(guest.get(reverse('organizer-directory')).status_code, 200)
+        self.assertEqual(guest.get(reverse('submit-event-proposal')).status_code, 200)
+
+        # 3. Khi khách bấm nút Đăng ký sự kiện -> chuyển hướng sang /login/?next=...
+        join_redirect = guest.get(reverse('join-event', args=[self.event.pk]))
+        self.assertEqual(join_redirect.status_code, 302)
+        self.assertIn('/login/', join_redirect.url)
+
+        # 4. Đăng nhập kèm tham số next -> quay về đúng trang sự kiện vừa xem
+        target_next = reverse('event-detail', args=[self.event.pk])
+        login_res = guest.post(reverse('login'), {
+            'username': 'sv_thuong',
+            'password': 'password123',
+            'next': target_next,
+        })
+        self.assertEqual(login_res.status_code, 302)
+        self.assertEqual(login_res.url, target_next)
+
+    def test_venue_same_timeslot_blocked_but_different_timeslot_allowed(self):
+        """Kiểm tra chung 1 địa điểm + trùng khung giờ bị chặn, nhưng chung 1 địa điểm + khác khung giờ được phép."""
+        self.client.login(username='admin_test', password='password123')
+        test_day = (date.today() + timedelta(days=10)).strftime('%Y-%m-%d')
+
+        # 1. Tạo sự kiện Ca Sáng (08:00 - 11:00) tại Hội trường B
+        res_morning = self.client.post(reverse('event-create'), {
+            'event-category': self.cat.id,
+            'event-name': 'Hội thảo Ca Sáng',
+            'event-uid': 3001,
+            'event-description': '<p>Ca sáng</p>',
+            'event-job_category': self.job_cat.id,
+            'event-scheduled_status': 'scheduled',
+            'event-venue': 'Hội trường B - ĐH Kiến Trúc Đà Nẵng',
+            'event-start_date': test_day,
+            'event-end_date': test_day,
+            'event-start_time': '08:00',
+            'event-end_time': '11:00',
+            'event-points': 20,
+            'event-maximum_attende': 150,
+            'event-status': 'active',
+        })
+        self.assertEqual(res_morning.status_code, 302)
+        self.assertTrue(Event.objects.filter(uid=3001).exists())
+
+        # 2. Tạo sự kiện trùng Hội trường B + giao khung giờ (09:30 - 11:30) cùng ngày -> PHẢI BỊ CHẶN
+        res_conflict = self.client.post(reverse('event-create'), {
+            'event-category': self.cat.id,
+            'event-name': 'Hội thảo Trùng Giờ',
+            'event-uid': 3002,
+            'event-description': '<p>Trùng giờ</p>',
+            'event-job_category': self.job_cat.id,
+            'event-scheduled_status': 'scheduled',
+            'event-venue': 'hội trường b - đh kiến trúc đà nẵng',
+            'event-start_date': test_day,
+            'event-end_date': test_day,
+            'event-start_time': '09:30',
+            'event-end_time': '11:30',
+            'event-points': 20,
+            'event-maximum_attende': 150,
+            'event-status': 'active',
+        })
+        self.assertEqual(res_conflict.status_code, 200)  # Trả lại form kèm lỗi
+        self.assertFalse(Event.objects.filter(uid=3002).exists())
+
+        # 3. Tạo sự kiện Ca Chiều (13:30 - 17:00) cùng Hội trường B cùng ngày -> KHÁC KHUNG GIỜ NÊN ĐƯỢC PHÉP
+        res_afternoon = self.client.post(reverse('event-create'), {
+            'event-category': self.cat.id,
+            'event-name': 'Hội thảo Ca Chiều Hợp Lệ',
+            'event-uid': 3003,
+            'event-description': '<p>Ca chiều</p>',
+            'event-job_category': self.job_cat.id,
+            'event-scheduled_status': 'scheduled',
+            'event-venue': 'Hội trường B - ĐH Kiến Trúc Đà Nẵng',
+            'event-start_date': test_day,
+            'event-end_date': test_day,
+            'event-start_time': '13:30',
+            'event-end_time': '17:00',
+            'event-points': 20,
+            'event-maximum_attende': 150,
+            'event-status': 'active',
+        })
+        self.assertEqual(res_afternoon.status_code, 302)
+        self.assertTrue(Event.objects.filter(uid=3003).exists())
+
+    def test_organizer_proposal_fee_and_large_event_pagination(self):
+        """Kiểm tra luồng Liên hệ đăng ký tổ chức sự kiện, tính phí tự động, duyệt sự kiện & phân trang sự kiện đông người."""
+        # 1. Người dùng gửi yêu cầu xin tổ chức sự kiện quy mô lớn (500 người, doanh nghiệp đối tác)
+        self.client.login(username='sv_thuong', password='password123')
+        prop_day = (date.today() + timedelta(days=15)).strftime('%Y-%m-%d')
+        sub_res = self.client.post(reverse('submit-event-proposal'), {
+            'organizer_name': 'Tập đoàn Công nghệ FPT Software',
+            'unit_type': 'company',
+            'contact_person': 'Nguyễn Văn Thương',
+            'contact_phone': '0332966524',
+            'contact_email': 'thuong@fpt.com',
+            'event_name': 'Ngày hội Tuyển dụng Đại sự kiện AI 2026',
+            'category': self.cat.id,
+            'job_category': self.job_cat.id,
+            'venue': 'Hội trường Lớn Khu A',
+            'start_date': prop_day,
+            'end_date': prop_day,
+            'start_time': '08:00',
+            'end_time': '12:00',
+            'expected_attendees': 500,
+            'ticket_price': 50000,
+            'estimated_fee': 0,
+            'speaker_info': 'Giám đốc Công nghệ FPT',
+            'description': 'Ngày hội tuyển dụng quy mô 500 sinh viên.',
+        })
+        self.assertEqual(sub_res.status_code, 302)
+        proposal = EventProposal.objects.get(event_name='Ngày hội Tuyển dụng Đại sự kiện AI 2026')
+        self.assertEqual(proposal.status, 'pending')
+        self.assertEqual(proposal.estimated_fee, 7000000)  # Tự động áp biểu phí Đại sự kiện >300 chỗ
+
+        # 2. Người quản lý (Admin) phê duyệt yêu cầu -> Tự động tạo EventOrganizer & Event chính thức
+        self.client.login(username='admin_test', password='password123')
+        app_res = self.client.post(reverse('manage-event-proposals'), {
+            'proposal_id': proposal.id,
+            'action': 'approve',
+            'final_fee': '7000000',
+            'manager_note': 'Đồng ý cấp Hội trường Lớn Khu A.',
+        })
+        self.assertEqual(app_res.status_code, 302)
+        proposal.refresh_from_db()
+        self.assertEqual(proposal.status, 'approved')
+        self.assertIsNotNone(proposal.approved_event)
+        approved_ev = proposal.approved_event
+        self.assertEqual(approved_ev.ticket_price, 50000)
+        self.assertEqual(approved_ev.organization_fee, 7000000)
+        self.assertTrue(EventOrganizer.objects.filter(name='Tập đoàn Công nghệ FPT Software').exists())
+
+        # 3. Kiểm tra quản lý sự kiện đông người tham gia (tạo 40 người tham dự -> phân trang 30 người/trang & tìm kiếm)
+        bulk_users = [
+            User(username=f'attendee_{i}', email=f'att{i}@dau.edu.vn')
+            for i in range(40)
+        ]
+        User.objects.bulk_create(bulk_users)
+        created_users = list(User.objects.filter(username__startswith='attendee_'))
+        EventMember.objects.bulk_create([
+            EventMember(
+                event=approved_ev,
+                user=u,
+                attend_status='waiting',
+                status='active',
+                created_user=self.admin,
+                updated_user=self.admin,
+            )
+            for u in created_users
+        ])
+
+        checkin_p1 = self.client.get(reverse('event-checkin') + f'?event_id={approved_ev.id}')
+        self.assertEqual(checkin_p1.status_code, 200)
+        self.assertEqual(len(checkin_p1.context['event_members']), 30)
+        self.assertEqual(checkin_p1.context['filtered_count'], 40)
+
+        checkin_p2 = self.client.get(reverse('event-checkin') + f'?event_id={approved_ev.id}&page=2')
+        self.assertEqual(checkin_p2.status_code, 200)
+        self.assertEqual(len(checkin_p2.context['event_members']), 10)
+
+        search_res = self.client.get(reverse('event-checkin') + f'?event_id={approved_ev.id}&q=attendee_15')
+        self.assertEqual(search_res.status_code, 200)
+        self.assertEqual(search_res.context['filtered_count'], 1)
 

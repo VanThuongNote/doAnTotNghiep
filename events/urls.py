@@ -18,6 +18,7 @@ from .views import (
 urlpatterns = [
     # Liên kết URL từ các thư mục chức năng riêng biệt
     path('', include('categories.urls')),
+    path('', include('organizers.urls')),
     path('', include('checkin.urls')),
     path('', include('rewards.urls')),
 
