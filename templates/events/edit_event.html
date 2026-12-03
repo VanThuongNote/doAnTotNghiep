@@ -104,10 +104,9 @@
             var lat = parseFloat("{{ object.latitude|default:'16.047079' }}".replace(',', '.')) || 16.047079;
             var lng = parseFloat("{{ object.longitude|default:'108.220832' }}".replace(',', '.')) || 108.220832;
             var osmMap = L.map('osmEditPickerMap').setView([lat, lng], 14);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                maxZoom: 20,
-                subdomains: 'abcd',
-                attribution: '&copy; OpenStreetMap &copy; CARTO'
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
             }).addTo(osmMap);
             var marker = L.marker([lat, lng], { draggable: true }).addTo(osmMap);
             osmMap.on('click', function(e) {

@@ -1,5 +1,16 @@
-from datetime import date, timedelta
-import hashlib
+"""
+Models của thư mục Quản lý Sự kiện (events/models.py):
+- Định nghĩa trực tiếp các Model lõi của Sự kiện: Event, EventImage, EventAgenda, EventJobCategoryLinking, EventFeedback.
+- Liên kết các Model từ các thư mục chức năng riêng biệt:
+  + categories/models.py    : EventCategory, JobCategory
+  + checkin/models.py       : EventMember, EventUserWishList
+  + rewards/models.py       : UserCoin
+  + accounts/models.py      : UserProfile, PasswordResetOTP
+  + notifications/models.py : Notification, NotificationSetting
+"""
+
+from datetime import date, datetime, time, timedelta
+import math
 from django.db import models
 from django.db.models import Avg
 from django.urls import reverse
@@ -7,48 +18,12 @@ from django.utils import timezone
 from mapbox_location_field.models import LocationField
 from ckeditor_uploader.fields import RichTextUploadingField
 
+from categories.models import EventCategory, JobCategory
 
-class EventCategory(models.Model):
-    """
-    Danh mục sự kiện.
-    Mỗi sự kiện thuộc về một danh mục (VD: Công nghệ, Âm nhạc, Thể thao...).
-    """
-
-    name = models.CharField(max_length=255, unique=True, verbose_name='Tên danh mục')
-    code = models.CharField(max_length=6, unique=True, verbose_name='Mã danh mục')
-    image = models.ImageField(upload_to='event_category/', verbose_name='Ảnh đại diện')
-    priority = models.IntegerField(unique=True, verbose_name='Thứ tự ưu tiên')
-    created_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='created_user')
-    updated_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='updated_user')
-    created_date = models.DateField(auto_now_add=True)
-    updated_date = models.DateField(auto_now_add=True)
-    status_choice = (
-        ('disabled', 'Vô hiệu hóa'),
-        ('active', 'Hoạt động'),
-        ('deleted', 'Đã xóa'),
-        ('blocked', 'Đã khóa'),
-        ('completed', 'Hoàn thành'),
-    )
-    status = models.CharField(choices=status_choice, max_length=10, verbose_name='Trạng thái')
-
-    class Meta:
-        verbose_name = 'Danh mục sự kiện'
-        verbose_name_plural = 'Danh mục sự kiện'
-        ordering = ['priority']
-
-    def __str__(self):
-        return self.name
-
-    def get_absolute_url(self):
-        return reverse('event-category-list')
-
-class JobCategory(models.Model):
-    name = models.CharField(max_length=255, unique=True)
-
-    def __str__(self):
-        return self.name
 
 class Event(models.Model):
+    """Bảng trung tâm lưu thông tin Sự kiện, thời gian, địa điểm, tọa độ GPS và chỉ tiêu chỗ ngồi."""
+
     category = models.ForeignKey(EventCategory, on_delete=models.CASCADE)
     name = models.CharField(max_length=255, unique=True)
     uid = models.PositiveIntegerField(unique=True)
@@ -81,10 +56,10 @@ class Event(models.Model):
 
     def __str__(self):
         return self.name
-    
+
     def get_absolute_url(self):
         return reverse('event-list')
-    
+
     def created_updated(model, request):
         obj = model.objects.latest('pk')
         if obj.created_by is None:
@@ -94,7 +69,11 @@ class Event(models.Model):
 
     @property
     def registered_count(self):
-        return self.eventmember_set.exclude(attend_status='cancelled').count()
+        return self.eventmember_set.exclude(attend_status__in=['cancelled', 'waitlist']).count()
+
+    @property
+    def waitlist_count(self):
+        return self.eventmember_set.filter(attend_status='waitlist').count()
 
     @property
     def remaining_seats(self):
@@ -119,6 +98,59 @@ class Event(models.Model):
         return self.status == 'active' and not self.is_expired and not self.is_full
 
     @property
+    def can_join_waitlist(self):
+        return self.status == 'active' and not self.is_expired and self.is_full
+
+    def distance_meters_from(self, user_lat: float, user_lng: float) -> float:
+        """Tính khoảng cách địa lý (mét) theo công thức mặt cầu Haversine."""
+        ev_lat, ev_lng = self.coords
+        r_earth = 6371000.0
+        phi1 = math.radians(ev_lat)
+        phi2 = math.radians(float(user_lat))
+        d_phi = math.radians(float(user_lat) - ev_lat)
+        d_lambda = math.radians(float(user_lng) - ev_lng)
+        a = (
+            math.sin(d_phi / 2.0) ** 2
+            + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2.0) ** 2
+        )
+        c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
+        return round(r_earth * c, 1)
+
+    def check_checkin_time_window(self, now_dt=None):
+        """
+        Kiểm tra khung giờ mở cổng Check-in:
+        - Chỉ mở trước giờ bắt đầu sự kiện 60 phút cho đến khi kết thúc sự kiện.
+        """
+        if now_dt is None:
+            now_dt = timezone.localtime() if timezone.is_aware(timezone.now()) else datetime.now()
+        elif timezone.is_aware(now_dt):
+            now_dt = timezone.localtime(now_dt)
+        naive_now = now_dt.replace(tzinfo=None)
+
+        first_ag = self.eventagenda_set.order_by('start_time').first()
+        last_ag = self.eventagenda_set.order_by('-end_time').first()
+        start_t = first_ag.start_time if (first_ag and first_ag.start_time) else time(8, 0)
+        end_t = last_ag.end_time if (last_ag and last_ag.end_time) else time(23, 59)
+
+        ev_start_dt = datetime.combine(self.start_date or date.today(), start_t)
+        ev_end_dt = datetime.combine(self.end_date or self.start_date or date.today(), end_t)
+        open_from = ev_start_dt - timedelta(minutes=60)
+        close_at = ev_end_dt + timedelta(minutes=60)
+
+        window_str = f"{open_from.strftime('%H:%M %d/%m/%Y')} → {close_at.strftime('%H:%M %d/%m/%Y')}"
+        if naive_now < open_from:
+            return (
+                False,
+                f"Cổng Check-in chưa mở! Chỉ mở trước giờ bắt đầu 60 phút (Khung giờ hợp lệ: {window_str})."
+            )
+        if naive_now > close_at:
+            return (
+                False,
+                f"Cổng Check-in đã đóng! (Khung giờ hợp lệ: {window_str})."
+            )
+        return (True, f"Đang trong khung giờ mở cổng Check-in ({window_str}).")
+
+    @property
     def average_rating(self):
         avg = self.feedbacks.aggregate(avg_val=Avg('rating'))['avg_val']
         return round(avg, 1) if avg else 0.0
@@ -129,11 +161,7 @@ class Event(models.Model):
 
     @property
     def coords(self):
-        """
-        Trả về tuple (lat, lng) từ LocationField hoặc tọa độ mặc định tại Đà Nẵng.
-        Mapbox LocationField thường lưu dạng 'lng,lat' hoặc 'lat,lng'.
-        """
-        default_lat, default_lng = 16.047079, 108.220832  # ĐH Kiến Trúc Đà Nẵng
+        default_lat, default_lng = 16.047079, 108.220832
         if not self.location:
             return (default_lat, default_lng)
         try:
@@ -156,12 +184,17 @@ class Event(models.Model):
     def longitude(self):
         return self.coords[1]
 
+
 class EventImage(models.Model):
+    """Ảnh bìa (Banner) của sự kiện."""
+
     event = models.OneToOneField(Event, on_delete=models.CASCADE)
     image = models.ImageField(upload_to='event_image/')
 
 
 class EventAgenda(models.Model):
+    """Lịch trình các phiên báo cáo và diễn giả của sự kiện."""
+
     event = models.ForeignKey(Event, on_delete=models.CASCADE)
     session_name = models.CharField(max_length=120)
     speaker_name = models.CharField(max_length=120)
@@ -171,6 +204,8 @@ class EventAgenda(models.Model):
 
 
 class EventJobCategoryLinking(models.Model):
+    """Bảng liên kết giữa Sự kiện và Nhóm ngành nghề."""
+
     event = models.ForeignKey(Event, on_delete=models.CASCADE)
     job_category = models.ForeignKey(JobCategory, on_delete=models.CASCADE)
     status_choice = (
@@ -186,189 +221,10 @@ class EventJobCategoryLinking(models.Model):
         return str(self.event)
 
 
-class EventMember(models.Model):
-    event = models.ForeignKey(Event, on_delete=models.CASCADE)
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE)
-    attend_status_choice = (
-        ('waiting', 'Chờ điểm danh'),
-        ('attending', 'Đã điểm danh'),
-        ('completed', 'Hoàn thành'),
-        ('absent', 'Vắng mặt'),
-        ('cancelled', 'Đã hủy'),
-    )
-    attend_status = models.CharField(choices=attend_status_choice, max_length=10)
-    created_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='eventmember_created_user')
-    updated_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='eventmember_updated_user')
-    created_date = models.DateField(auto_now_add=True)
-    updated_date = models.DateField(auto_now_add=True)
-    status_choice = (
-        ('disabled', 'Vô hiệu hóa'),
-        ('active', 'Hoạt động'),
-        ('deleted', 'Đã xóa'),
-        ('blocked', 'Đã khóa'),
-        ('completed', 'Hoàn thành'),
-    )
-    status = models.CharField(choices=status_choice, max_length=10)
-
-
-    class Meta:
-        unique_together = ['event', 'user']
-
-    def __str__(self):
-        return str(self.user)
-    
-    def get_absolute_url(self):
-        return reverse('join-event-list')
-
-    @property
-    def security_token(self):
-        raw = f"DAU-EVT-{self.event_id}-MEM-{self.id}-USR-{self.user_id}"
-        return hashlib.sha256(raw.encode('utf-8')).hexdigest()[:4].upper()
-
-    @property
-    def ticket_code(self):
-        return f"EVT{self.event.id:04d}-MEM{self.id:04d}"
-
-    @property
-    def secure_ticket_code(self):
-        return f"EVT{self.event.id:04d}-MEM{self.id:04d}-{self.security_token}"
-
-    @property
-    def certificate_code(self):
-        return f"CERT-DAU-{self.event.id:04d}-{self.id:04d}-{self.security_token}"
-
-    @property
-    def is_checked_in(self):
-        return self.attend_status in ('attending', 'completed', 'present')
-
-
-class EventUserWishList(models.Model):
-    event = models.ForeignKey(Event, on_delete=models.CASCADE)
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE)
-    created_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='eventwishlist_created_user')
-    updated_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='eventwishlist_updated_user')
-    created_date = models.DateField(auto_now_add=True)
-    updated_date = models.DateField(auto_now_add=True)
-    status_choice = (
-        ('disabled', 'Disabled'),
-        ('active', 'Active'),
-        ('deleted', 'Deleted'),
-        ('blocked', 'Blocked'),
-        ('completed', 'Completed'),
-    )
-    status = models.CharField(choices=status_choice, max_length=10)
-
-
-    class Meta:
-        unique_together = ['event', 'user']
-
-    def __str__(self):
-        return str(self.event)
-    
-    def get_absolute_url(self):
-        return reverse('event-wish-list')
-
-
-class UserCoin(models.Model):
-    user = models.OneToOneField('auth.User', on_delete=models.CASCADE)
-    CHOICE_GAIN_TYPE = (
-        ('event', 'Event'),
-        ('others', 'Others'),
-    )
-    gain_type = models.CharField(max_length=6, choices=CHOICE_GAIN_TYPE)
-    gain_coin = models.PositiveIntegerField()
-    created_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='usercoin_created_user')
-    updated_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='usercoin_updated_user')
-    created_date = models.DateField(auto_now_add=True)
-    updated_date = models.DateField(auto_now_add=True)
-    status_choice = (
-        ('disabled', 'Disabled'),
-        ('active', 'Active'),
-        ('deleted', 'Deleted'),
-        ('blocked', 'Blocked'),
-        ('completed', 'Completed'),
-    )
-    status = models.CharField(choices=status_choice, max_length=10)
-
-    def __str__(self):
-        return str(self.user)
-    
-    def get_absolute_url(self):
-        return reverse('user-mark')
-
-
-class UserProfile(models.Model):
-    user = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='profile')
-    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
-    phone = models.CharField(max_length=20, blank=True, null=True)
-    address = models.CharField(max_length=255, blank=True, null=True)
-
-    def __str__(self):
-        return f"Profile of {self.user.username}"
-
-    @property
-    def avatar_url(self):
-        if self.avatar and hasattr(self.avatar, 'url'):
-            try:
-                return self.avatar.url
-            except ValueError:
-                pass
-        return '/static/img/user.jpg'
-
-
-class Notification(models.Model):
-    """
-    Thông báo hệ thống cho người dùng.
-    Được tạo tự động khi có sự kiện: đăng ký tham gia, nhắc nhở, điểm danh, v.v.
-    """
-    NOTIF_TYPE_CHOICES = (
-        ('registration', 'Đăng ký sự kiện'),
-        ('reminder', 'Nhắc nhở sự kiện'),
-        ('checkin', 'Điểm danh'),
-        ('system', 'Hệ thống'),
-        ('event_new', 'Sự kiện mới'),
-    )
-
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='notifications')
-    title = models.CharField(max_length=255, verbose_name='Tiêu đề')
-    message = models.TextField(verbose_name='Nội dung')
-    notif_type = models.CharField(max_length=20, choices=NOTIF_TYPE_CHOICES, default='system', verbose_name='Loại')
-    is_read = models.BooleanField(default=False, verbose_name='Đã đọc')
-    link = models.CharField(max_length=500, blank=True, null=True, verbose_name='Đường dẫn')
-    event = models.ForeignKey('Event', on_delete=models.SET_NULL, blank=True, null=True, verbose_name='Sự kiện liên quan')
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Ngày tạo')
-
-    class Meta:
-        verbose_name = 'Thông báo'
-        verbose_name_plural = 'Thông báo'
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"[{self.get_notif_type_display()}] {self.title} → {self.user.username}"
-
-
-class NotificationSetting(models.Model):
-    """
-    Cài đặt nhận thông báo email cho từng người dùng.
-    """
-    user = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='notification_setting')
-    email_notification = models.BooleanField(default=True, verbose_name='Thông báo email')
-    event_reminder = models.BooleanField(default=True, verbose_name='Nhắc nhở sự kiện')
-    points_notification = models.BooleanField(default=False, verbose_name='Thông báo điểm thưởng')
-
-    class Meta:
-        verbose_name = 'Cài đặt thông báo'
-        verbose_name_plural = 'Cài đặt thông báo'
-
-    def __str__(self):
-        return f"NotifSetting of {self.user.username}"
-
-
 class EventFeedback(models.Model):
-    """
-    Đánh giá & Phản hồi của người tham dự sau khi tham gia sự kiện.
-    """
-    event = models.ForeignKey('Event', on_delete=models.CASCADE, related_name='feedbacks', verbose_name='Sự kiện')
+    """Đánh giá sao (1-5 sao) & Phản hồi của người tham dự đối với sự kiện."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='feedbacks', verbose_name='Sự kiện')
     user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='event_feedbacks', verbose_name='Người đánh giá')
     rating = models.PositiveSmallIntegerField(default=5, verbose_name='Số sao (1-5)')
     comment = models.TextField(verbose_name='Nhận xét / Góp ý')
@@ -384,32 +240,25 @@ class EventFeedback(models.Model):
         return f"{self.user.username} - {self.event.name} ({self.rating}★)"
 
 
-class PasswordResetOTP(models.Model):
-    """
-    Mã xác thực OTP 6 chữ số gửi qua email khi người dùng quên mật khẩu.
-    """
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='reset_otps', verbose_name='Người dùng')
-    otp_code = models.CharField(max_length=6, verbose_name='Mã OTP')
-    is_used = models.BooleanField(default=False, verbose_name='Đã sử dụng')
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Thời gian tạo')
+# Liên kết các Model từ các thư mục chức năng riêng biệt để Django ORM nhận diện đầy đủ
+from checkin.models import EventMember, EventUserWishList
+from rewards.models import UserCoin
+from accounts.models import UserProfile, PasswordResetOTP
+from notifications.models import Notification, NotificationSetting
 
-    class Meta:
-        verbose_name = 'Mã OTP đặt lại mật khẩu'
-        verbose_name_plural = 'Mã OTP đặt lại mật khẩu'
-        ordering = ['-created_at']
-
-    def is_valid(self):
-        return (not self.is_used) and (timezone.now() - self.created_at <= timedelta(minutes=10))
-
-    def __str__(self):
-        return f"OTP {self.otp_code} cho {self.user.username}"
-
-
-
-
-
-
-
-
-
-
+__all__ = [
+    'EventCategory',
+    'JobCategory',
+    'Event',
+    'EventImage',
+    'EventAgenda',
+    'EventJobCategoryLinking',
+    'EventFeedback',
+    'EventMember',
+    'EventUserWishList',
+    'UserCoin',
+    'UserProfile',
+    'PasswordResetOTP',
+    'Notification',
+    'NotificationSetting',
+]

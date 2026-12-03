@@ -11,8 +11,10 @@
                 <i class="fas fa-clipboard-list" style="color:#fff;font-size:18px;"></i>
             </div>
             <div>
-                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">Danh sách đăng ký tham gia</h5>
-                <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ eventmember|length }} thành viên đã đăng ký</div>
+                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">
+                    {% if user.is_staff or user.is_superuser %}Danh sách đăng ký tham gia{% else %}Sự kiện tôi đã đăng ký{% endif %}
+                </h5>
+                <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ eventmember|length }} lượt đăng ký</div>
             </div>
         </div>
         <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
@@ -20,13 +22,15 @@
             <a href="{% url 'event-checkin' %}{% if selected_event_id %}?event_id={{ selected_event_id }}{% endif %}" class="btn btn-warning btn-sm font-weight-bold text-dark" style="border-radius:10px;">
                 <i class="fas fa-qrcode mr-1"></i>Cổng Quét QR Điểm danh
             </a>
-            {% endif %}
             <a href="{% url 'export-event-members-excel' %}{% if selected_event_id %}?event_id={{ selected_event_id }}{% endif %}" class="btn btn-success btn-sm font-weight-bold" style="border-radius:10px;">
                 <i class="fas fa-file-excel mr-1"></i>Xuất Excel (.xlsx)
             </a>
-            {% if user.is_staff or user.is_superuser %}
             <a href="{% url 'add-event-member' %}" class="btn btn-light btn-sm font-weight-bold" style="border-radius:10px;">
                 <i class="fas fa-user-plus mr-1"></i>Thêm thành viên
+            </a>
+            {% else %}
+            <a href="{% url 'my-tickets' %}" class="btn btn-light btn-sm font-weight-bold" style="border-radius:10px;">
+                <i class="fas fa-qrcode mr-1"></i>Vé QR của tôi
             </a>
             {% endif %}
         </div>

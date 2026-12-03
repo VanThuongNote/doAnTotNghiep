@@ -6,66 +6,66 @@
 {% block extrahead %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-.event-detail-card {
-    background: #ffffff;
-    border-radius: 20px;
-    box-shadow: 0 6px 30px rgba(0,0,0,0.08);
-    overflow: hidden;
-    border: none;
-    margin-bottom: 24px;
-}
-.event-banner-wrap {
-    height: 360px;
-    position: relative;
-    overflow: hidden;
-    background: #0f172a;
-}
-.event-banner-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0.85;
-}
-.event-overlay {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 30px;
-    background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(15,23,42,0.95) 100%);
-    color: white;
-}
-.meta-box {
-    background: #f8fafc;
-    border-radius: 14px;
-    padding: 16px 20px;
-    border: 1px solid #e2e8f0;
-    height: 100%;
-}
-.meta-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    margin-bottom: 10px;
-}
-.agenda-card {
-    background: #f8fafc;
-    border-left: 4px solid #4f46e5;
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 12px;
-}
-.review-item {
-    background: #f8fafc;
-    border-radius: 14px;
-    padding: 16px 20px;
-    border: 1px solid #e2e8f0;
-    margin-bottom: 12px;
-}
+    .event-detail-card {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 6px 30px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+        border: none;
+        margin-bottom: 24px;
+    }
+    .event-banner-wrap {
+        height: 360px;
+        position: relative;
+        overflow: hidden;
+        background: #0f172a;
+    }
+    .event-banner-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.85;
+    }
+    .event-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 30px;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(15, 23, 42, 0.95) 100%);
+        color: white;
+    }
+    .meta-box {
+        background: #f8fafc;
+        border-radius: 14px;
+        padding: 16px 20px;
+        border: 1px solid #e2e8f0;
+        height: 100%;
+    }
+    .meta-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-bottom: 10px;
+    }
+    .agenda-card {
+        background: #f8fafc;
+        border-left: 4px solid #4f46e5;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 12px;
+    }
+    .review-item {
+        background: #f8fafc;
+        border-radius: 14px;
+        padding: 16px 20px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 12px;
+    }
 </style>
 {% endblock extrahead %}
 
@@ -94,8 +94,12 @@
                 </div>
                 <h1 style="font-weight:900; font-size:32px; margin:0 0 10px;">{{ event.name }}</h1>
                 <div class="d-flex flex-wrap gap-4" style="font-size:14px; opacity:0.9;">
-                    <span class="mr-3"><i class="fas fa-calendar-alt text-primary mr-2"></i>{{ event.start_date|date:"d/m/Y" }} - {{ event.end_date|date:"d/m/Y" }}</span>
-                    <span><i class="fas fa-map-marker-alt text-danger mr-2"></i>{{ event.venue }}</span>
+                    <span class="mr-3">
+                        <i class="fas fa-calendar-alt text-primary mr-2"></i>{{ event.start_date|date:"d/m/Y" }} - {{ event.end_date|date:"d/m/Y" }}
+                    </span>
+                    <span>
+                        <i class="fas fa-map-marker-alt text-danger mr-2"></i>{{ event.venue }}
+                    </span>
                 </div>
             </div>
         </div>
@@ -110,8 +114,12 @@
                             Trạng thái: {{ event.get_status_display|default:event.status|title }}
                         </span>
                         <span class="text-muted" style="font-size:13px;">
-                            <i class="fas fa-users text-info mr-1"></i>Đã đăng ký: <strong>{{ event.registered_count }}/{{ event.maximum_attende }}</strong>
-                            ({% if event.is_full %}<strong class="text-danger">Hết chỗ</strong>{% else %}Còn <strong>{{ event.remaining_seats }}</strong> chỗ trống{% endif %})
+                            <i class="fas fa-users text-info mr-1"></i>Đã đăng ký:
+                            <strong>{{ event.registered_count }}/{{ event.maximum_attende }}</strong>
+                            ({% if event.is_full %}<strong class="text-danger">Hết chỗ chính thức</strong>{% else %}Còn <strong>{{ event.remaining_seats }}</strong> chỗ trống{% endif %})
+                            {% if event.waitlist_count > 0 %}
+                            • <span class="badge badge-warning text-dark">⏳ {{ event.waitlist_count }} người trong DS chờ</span>
+                            {% endif %}
                         </span>
                     </div>
                     <div class="progress mt-2" style="height:8px; max-width:360px; border-radius:8px;">
@@ -119,37 +127,49 @@
                     </div>
                 </div>
                 <div class="col-lg-6 text-lg-right mt-3 mt-lg-0 d-flex flex-wrap justify-content-lg-end align-items-center" style="gap:8px;">
-                    <a href="{% url 'toggle-event-wishlist' event.pk %}" class="btn {% if is_wished %}btn-danger{% else %}btn-outline-danger{% endif %} font-weight-bold" style="border-radius:10px;">
-                        <i class="{% if is_wished %}fas{% else %}far{% endif %} fa-heart mr-1"></i>{% if is_wished %}Đã yêu thích{% else %}Yêu thích{% endif %}
+                    <a href="{% url 'toggle-event-wishlist' event.pk %}" class="btn {% if is_wished %}btn-danger{% else %}btn-outline-danger{% endif %} font-weight-bold" style="border-radius:10px;" title="Lưu sự kiện yêu thích">
+                        <i class="{% if is_wished %}fas{% else %}far{% endif %} fa-heart mr-1"></i>
+                        {% if is_wished %}Đã yêu thích{% else %}Yêu thích{% endif %}
                     </a>
-                    <a href="{{ google_calendar_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary font-weight-bold" style="border-radius:10px;" title="Thêm vào Google Calendar">
-                        <i class="fab fa-google mr-1"></i>Google Calendar
-                    </a>
-                    <a href="{% url 'export-event-ics' event.pk %}" class="btn btn-outline-secondary font-weight-bold" style="border-radius:10px;" title="Tải file lịch .ics">
-                        <i class="fas fa-calendar-plus mr-1"></i>Tải .ICS
-                    </a>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-outline-secondary dropdown-toggle font-weight-bold" data-toggle="dropdown" style="border-radius:10px;">
+                            <i class="far fa-calendar-plus mr-1"></i>Lưu lịch
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-right" style="border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.12); border:1px solid #e2e8f0;">
+                            <a href="{{ google_calendar_url }}" target="_blank" rel="noopener" class="dropdown-item">
+                                <i class="fab fa-google text-primary mr-2"></i>Google Calendar
+                            </a>
+                            <a href="{% url 'export-event-ics' event.pk %}" class="dropdown-item">
+                                <i class="fas fa-calendar-plus text-info mr-2"></i>Tải file lịch (.ICS)
+                            </a>
+                        </div>
+                    </div>
 
                     {% if is_joined %}
-                        <a href="{% url 'event-ticket' user_member.pk %}" class="btn btn-success font-weight-bold shadow-sm" style="border-radius:10px;">
-                            <i class="fas fa-qrcode mr-1"></i>XEM VÉ QR CỦA BẠN
-                        </a>
-                        {% if user_member.is_checked_in %}
-                        <a href="{% url 'event-certificate' user_member.pk %}" class="btn btn-warning font-weight-bold text-white shadow-sm" style="border-radius:10px;">
-                            <i class="fas fa-award mr-1"></i>GIẤY CHỨNG NHẬN
-                        </a>
-                        {% endif %}
-                    {% elif event.is_full %}
-                        <button class="btn btn-secondary font-weight-bold" disabled style="border-radius:10px;">
-                            <i class="fas fa-ban mr-1"></i>SỰ KIỆN ĐÃ HẾT CHỖ
-                        </button>
+                    <a href="{% url 'event-ticket' user_member.pk %}" class="btn btn-success font-weight-bold shadow-sm" style="border-radius:10px;">
+                        <i class="fas fa-qrcode mr-1"></i>XEM VÉ QR CỦA BẠN
+                    </a>
+                    {% if user_member.is_checked_in %}
+                    <a href="{% url 'event-certificate' user_member.pk %}" class="btn btn-warning font-weight-bold text-white shadow-sm" style="border-radius:10px;">
+                        <i class="fas fa-award mr-1"></i>GIẤY CHỨNG NHẬN
+                    </a>
+                    {% endif %}
+                    {% elif is_waitlisted %}
+                    <a href="{% url 'event-ticket' user_member.pk %}" class="btn btn-warning font-weight-bold text-dark shadow-sm" style="border-radius:10px;">
+                        <i class="fas fa-hourglass-half mr-1"></i>ĐANG TRONG DS CHỜ (VỊ TRÍ #{{ user_member.waitlist_position }})
+                    </a>
                     {% elif event.is_expired %}
-                        <button class="btn btn-secondary font-weight-bold" disabled style="border-radius:10px;">
-                            <i class="fas fa-lock mr-1"></i>ĐÃ ĐÓNG ĐĂNG KÝ
-                        </button>
+                    <button class="btn btn-secondary font-weight-bold" disabled style="border-radius:10px;">
+                        <i class="fas fa-lock mr-1"></i>ĐÃ ĐÓNG ĐĂNG KÝ
+                    </button>
+                    {% elif event.is_full %}
+                    <a href="{% url 'join-event' event.id %}?waitlist=1" class="btn btn-warning font-weight-bold text-dark shadow" style="border-radius:10px; padding:10px 20px;">
+                        <i class="fas fa-user-clock mr-2"></i>VÀO DANH SÁCH CHỜ (AUTO-WAITLIST)
+                    </a>
                     {% else %}
-                        <a href="{% url 'join-event' event.id %}" class="btn btn-primary font-weight-bold shadow" style="border-radius:10px; padding:10px 22px;">
-                            <i class="fas fa-ticket-alt mr-2"></i>ĐĂNG KÝ THAM GIA (NHẬN VÉ QR)
-                        </a>
+                    <a href="{% url 'join-event' event.id %}" class="btn btn-primary font-weight-bold shadow" style="border-radius:10px; padding:10px 22px;">
+                        <i class="fas fa-ticket-alt mr-2"></i>ĐĂNG KÝ THAM GIA (NHẬN VÉ QR)
+                    </a>
                     {% endif %}
                 </div>
             </div>
@@ -173,7 +193,9 @@
                             <i class="fas fa-clock"></i>
                         </div>
                         <div class="text-muted" style="font-size:12px; font-weight:700; text-transform:uppercase;">Lịch trình</div>
-                        <div style="font-size:16px; font-weight:800; color:#1e293b; margin-top:4px;">{{ event.get_scheduled_status_display|default:event.scheduled_status|title }}</div>
+                        <div style="font-size:16px; font-weight:800; color:#1e293b; margin-top:4px;">
+                            {{ event.get_scheduled_status_display|default:event.scheduled_status|title }}
+                        </div>
                     </div>
                 </div>
                 <div class="col-md-3 col-6">
@@ -182,7 +204,9 @@
                             <i class="fas fa-user-friends"></i>
                         </div>
                         <div class="text-muted" style="font-size:12px; font-weight:700; text-transform:uppercase;">Quy mô sự kiện</div>
-                        <div style="font-size:22px; font-weight:800; color:#1e293b;">{{ event.registered_count }} / {{ event.maximum_attende }} chỗ</div>
+                        <div style="font-size:22px; font-weight:800; color:#1e293b;">
+                            {{ event.registered_count }} / {{ event.maximum_attende }} chỗ
+                        </div>
                     </div>
                 </div>
                 <div class="col-md-3 col-6">
@@ -191,7 +215,9 @@
                             <i class="fas fa-briefcase"></i>
                         </div>
                         <div class="text-muted" style="font-size:12px; font-weight:700; text-transform:uppercase;">Ngành nghề</div>
-                        <div style="font-size:16px; font-weight:800; color:#1e293b; margin-top:4px;">{{ event.job_category }}</div>
+                        <div style="font-size:16px; font-weight:800; color:#1e293b; margin-top:4px;">
+                            {{ event.job_category }}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -226,7 +252,8 @@
                             </div>
                             <h6 style="font-weight:800; color:#1e293b; margin:8px 0 4px;">{{ ag.session_name }}</h6>
                             <div style="font-size:13px; color:#475569;">
-                                <i class="fas fa-microphone-alt text-indigo mr-1" style="color:#4f46e5;"></i>Diễn giả: <strong>{{ ag.speaker_name }}</strong>
+                                <i class="fas fa-microphone-alt text-indigo mr-1" style="color:#4f46e5;"></i>Diễn giả:
+                                <strong>{{ ag.speaker_name }}</strong>
                             </div>
                         </div>
                     </div>
@@ -241,12 +268,13 @@
                     <h5 style="font-weight:800; color:#1e293b; margin:0;">
                         <i class="fas fa-map-marked-alt text-danger mr-2"></i>Bản đồ & Vị trí tổ chức
                     </h5>
-                    <a href="https://www.google.com/maps/search/?api=1&query={{ event.latitude }},{{ event.longitude }}" target="_blank" rel="noopener" class="btn btn-outline-danger btn-sm font-weight-bold" style="border-radius:8px;">
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ event.latitude|stringformat:'.6f' }},{{ event.longitude|stringformat:'.6f' }}" target="_blank" rel="noopener" class="btn btn-outline-danger btn-sm font-weight-bold" style="border-radius:8px;">
                         <i class="fas fa-directions mr-1"></i>Chỉ đường trên Google Maps
                     </a>
                 </div>
                 <p class="text-muted mb-2" style="font-size:13px;">
-                    <i class="fas fa-map-pin mr-1"></i>Địa điểm: <strong>{{ event.venue }}</strong> (Tọa độ: {{ event.latitude }}, {{ event.longitude }})
+                    <i class="fas fa-map-pin mr-1"></i>Địa điểm: <strong>{{ event.venue }}</strong>
+                    (Tọa độ: {{ event.latitude|stringformat:".6f" }}, {{ event.longitude|stringformat:".6f" }})
                 </p>
                 <div id="eventDetailMap" style="height:280px; width:100%; border-radius:14px; border:1px solid #cbd5e1; z-index:1;"></div>
             </div>
@@ -282,7 +310,8 @@
                                     {{ feedback_form.comment }}
                                 </div>
                                 <button type="submit" class="btn btn-primary btn-block font-weight-bold" style="border-radius:10px;">
-                                    <i class="fas fa-paper-plane mr-1"></i>{% if user_feedback %}Cập nhật đánh giá{% else %}Gửi đánh giá{% endif %}
+                                    <i class="fas fa-paper-plane mr-1"></i>
+                                    {% if user_feedback %}Cập nhật đánh giá{% else %}Gửi đánh giá{% endif %}
                                 </button>
                             </form>
                         </div>
@@ -299,7 +328,9 @@
                                         <div style="font-weight:700; color:#1e293b; font-size:13.5px;">
                                             {{ fb.user.get_full_name|default:fb.user.username }}
                                         </div>
-                                        <div style="font-size:11px; color:#94a3b8;">{{ fb.created_at|date:"d/m/Y H:i" }}</div>
+                                        <div style="font-size:11px; color:#94a3b8;">
+                                            {{ fb.created_at|date:"d/m/Y H:i" }}
+                                        </div>
                                     </div>
                                 </div>
                                 <span class="badge badge-warning px-2 py-1" style="font-size:12px;">
@@ -350,21 +381,33 @@
 {% block extrascript %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-    var mapEl = document.getElementById('eventDetailMap');
-    if (mapEl && typeof L !== 'undefined') {
-        var lat = parseFloat("{{ event.latitude }}".replace(',', '.')) || 16.047079;
-        var lng = parseFloat("{{ event.longitude }}".replace(',', '.')) || 108.220832;
-        var map = L.map('eventDetailMap').setView([lat, lng], 15);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            maxZoom: 20,
-            subdomains: 'abcd',
-            attribution: '&copy; OpenStreetMap &copy; CARTO'
-        }).addTo(map);
-        L.marker([lat, lng]).addTo(map)
-            .bindPopup("<b>{{ event.name|escapejs }}</b><br>{{ event.venue|escapejs }}")
-            .openPopup();
-    }
-});
+    document.addEventListener("DOMContentLoaded", function () {
+        var mapEl = document.getElementById('eventDetailMap');
+        if (mapEl && typeof L !== 'undefined') {
+            var lat = parseFloat("{{ event.latitude|stringformat:'.6f' }}".replace(',', '.')) || 16.047079;
+            var lng = parseFloat("{{ event.longitude|stringformat:'.6f' }}".replace(',', '.')) || 108.220832;
+            var map = L.map('eventDetailMap').setView([lat, lng], 15);
+            var osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+            var esriStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: '&copy; Esri'
+            });
+            var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: '&copy; Esri'
+            });
+            L.control.layers({
+                "🌍 OpenStreetMap Chuẩn": osmLayer,
+                "🗺️ Bản đồ Đường phố (Esri)": esriStreetLayer,
+                "🛰️ Bản đồ Vệ tinh": satelliteLayer
+            }).addTo(map);
+            L.marker([lat, lng]).addTo(map)
+                .bindPopup("<b>{{ event.name|escapejs }}</b><br>{{ event.venue|escapejs }}")
+                .openPopup();
+        }
+    });
 </script>
 {% endblock extrascript %}

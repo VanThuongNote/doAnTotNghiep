@@ -84,27 +84,31 @@
         <a href="{% url 'my-tickets' %}" class="btn btn-outline-secondary btn-sm" style="border-radius:10px;">
             <i class="fas fa-arrow-left mr-1"></i>Vé của tôi
         </a>
-        <div class="d-flex flex-wrap" style="gap:8px;">
-            {% if google_calendar_url %}
-            <a href="{{ google_calendar_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm" style="border-radius:10px;">
-                <i class="fab fa-google mr-1"></i>Google Calendar
-            </a>
-            {% endif %}
-            <a href="{% url 'export-event-ics' event.pk %}" class="btn btn-outline-info btn-sm" style="border-radius:10px;">
-                <i class="fas fa-calendar-plus mr-1"></i>Tải lịch .ICS
-            </a>
-            <button onclick="window.print()" class="btn btn-primary btn-sm" style="border-radius:10px;">
-                <i class="fas fa-print mr-1"></i>In vé / Tải PDF
-            </button>
+        <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle font-weight-bold" data-toggle="dropdown" style="border-radius:10px;">
+                    <i class="far fa-calendar-plus mr-1"></i>Lưu lịch & In
+                </button>
+                <div class="dropdown-menu dropdown-menu-right" style="border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.12); border:1px solid #e2e8f0;">
+                    {% if google_calendar_url %}
+                    <a href="{{ google_calendar_url }}" target="_blank" rel="noopener" class="dropdown-item"><i class="fab fa-google text-primary mr-2"></i>Thêm vào Google Calendar</a>
+                    {% endif %}
+                    <a href="{% url 'export-event-ics' event.pk %}" class="dropdown-item"><i class="fas fa-calendar-plus text-info mr-2"></i>Tải file lịch (.ICS)</a>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" onclick="window.print()" class="dropdown-item"><i class="fas fa-print text-secondary mr-2"></i>In vé / Lưu PDF</button>
+                </div>
+            </div>
             {% if member.is_checked_in %}
-            <a href="{% url 'event-certificate' member.pk %}" class="btn btn-warning btn-sm font-weight-bold text-white" style="border-radius:10px;">
+            <a href="{% url 'event-certificate' member.pk %}" class="btn btn-warning btn-sm font-weight-bold text-white shadow-sm" style="border-radius:10px;">
                 <i class="fas fa-award mr-1"></i>Giấy chứng nhận
             </a>
             {% else %}
-            <a href="{% url 'event-checkin' %}?ticket={{ ticket_code }}" class="btn btn-success btn-sm" style="border-radius:10px;">
+            {% if user.is_staff or user.is_superuser %}
+            <a href="{% url 'event-checkin' %}?ticket={{ ticket_code }}" class="btn btn-success btn-sm font-weight-bold" style="border-radius:10px;">
                 <i class="fas fa-qrcode mr-1"></i>Trang điểm danh
             </a>
-            {% if member.attend_status == 'waiting' %}
+            {% endif %}
+            {% if member.attend_status == 'waiting' or member.attend_status == 'waitlist' %}
             <a href="{% url 'cancel-event-registration' member.pk %}" onclick="return confirm('Bạn có chắc chắn muốn hủy đăng ký sự kiện này?');" class="btn btn-outline-danger btn-sm" style="border-radius:10px;">
                 <i class="fas fa-times mr-1"></i>Hủy vé
             </a>
@@ -133,6 +137,10 @@
                     {% elif member.attend_status == 'absent' %}
                     <span class="status-badge-lg status-absent">
                         <i class="fas fa-times-circle"></i> VẮNG MẶT
+                    </span>
+                    {% elif member.attend_status == 'waitlist' %}
+                    <span class="status-badge-lg status-waiting">
+                        <i class="fas fa-hourglass-half"></i> DS CHỜ (VỊ TRÍ #{{ member.waitlist_position }})
                     </span>
                     {% else %}
                     <span class="status-badge-lg status-waiting">
@@ -180,9 +188,37 @@
 
                 <!-- QR Right -->
                 <div class="col-md-5 mt-4 mt-md-0">
-                    <div class="qr-container">
+                    <div class="qr-container" style="position:relative;">
                         <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:12px;">MÃ QR XÁC THỰC VÉ</div>
                         
+                        {% if member.attend_status == 'absent' %}
+                        <div style="position:relative; display:inline-block;">
+                            <img src="{{ qr_code_base64 }}" 
+                                 alt="Vé QR hết hiệu lực" 
+                                 style="width:180px; height:180px; border-radius:12px; border:4px solid #fecaca; filter:blur(6px) grayscale(100%); opacity:0.28; pointer-events:none; user-select:none;" />
+                            <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px;">
+                                <div style="background:rgba(220,38,38,0.95); color:#fff; padding:8px 14px; border-radius:10px; font-weight:800; font-size:12px; text-align:center; box-shadow:0 4px 14px rgba(220,38,38,0.35); border:2px solid #fff; transform:rotate(-8deg);">
+                                    <i class="fas fa-ban mr-1"></i>VÉ HẾT HIỆU LỰC<br>(ĐÃ CHỐT VẮNG MẶT)
+                                </div>
+                            </div>
+                        </div>
+                        <div style="font-size:13px; font-weight:800; color:#991b1b; margin-top:12px; font-family:monospace; letter-spacing:1px; text-decoration:line-through;">
+                            {{ secure_ticket_code|default:ticket_code }}
+                        </div>
+                        <div style="font-size:11.5px; color:#dc2626; font-weight:600; margin-top:4px;">
+                            <i class="fas fa-exclamation-circle mr-1"></i>Mã QR này đã bị khóa do bạn vắng mặt tại sự kiện
+                        </div>
+                        {% elif member.attend_status == 'waitlist' %}
+                        <div style="padding:20px 10px;">
+                            <i class="fas fa-user-clock fa-3x text-warning mb-3"></i>
+                            <div style="font-weight:800; color:#b45309; font-size:15px;">
+                                VỊ TRÍ HÀNG CHỜ: #{{ member.waitlist_position }}
+                            </div>
+                            <div style="font-size:12px; color:#64748b; margin-top:6px;">
+                                Hệ thống Hàng đợi thông minh (Auto-Waitlist) sẽ tự động kích hoạt mã QR này ngay khi có người hủy vé!
+                            </div>
+                        </div>
+                        {% else %}
                         <!-- QR Code Image generated offline at backend -->
                         <img src="{{ qr_code_base64 }}" 
                              alt="Vé QR {{ ticket_code }}" 
@@ -194,9 +230,26 @@
                         <div style="font-size:11px; color:#94a3b8; margin-top:4px;">
                             Vui lòng đưa mã QR này cho ban tổ chức tại quầy check-in
                         </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
+
+            {% if member.attend_status == 'waiting' %}
+            <!-- Thông tin Bảo mật & Hiệu lực của Mã QR -->
+            <div class="mt-4 pt-3 border-top no-print">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:14px 18px;">
+                    <div style="font-weight:800; color:#1e293b; font-size:13px; margin-bottom:6px;">
+                        <i class="fas fa-shield-alt text-primary mr-1"></i>Quy định Bảo mật khi Quét Mã QR Điểm Danh:
+                    </div>
+                    <div style="font-size:12.5px; color:#475569; line-height:1.6;">
+                        <div><i class="fas fa-qrcode text-indigo mr-1" style="color:#4f46e5;"></i><strong>Bắt buộc quét Mã QR:</strong> Vui lòng xuất trình Mã QR này tại Cổng Quét QR của Ban tổ chức để điểm danh.</div>
+                        <div><i class="far fa-clock text-primary mr-1"></i><strong>Khung giờ hiệu lực của Mã QR:</strong> {{ window_msg }}</div>
+                        <div><i class="fas fa-map-marker-alt text-danger mr-1"></i><strong>Xác thực vị trí quét (GPS Geofencing):</strong> Mã QR chỉ quét hợp lệ trong bán kính <strong>≤ 200m</strong> tại địa điểm tổ chức (<code>{{ event.latitude }}, {{ event.longitude }}</code>).</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>

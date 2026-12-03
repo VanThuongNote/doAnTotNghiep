@@ -157,6 +157,89 @@
 </div>
 
 <!-- Stats Row -->
+{% if not is_admin %}
+<div class="row">
+    <div class="col-lg-3 col-md-6">
+        <a href="{% url 'my-tickets' %}" class="stat-card gradient-indigo">
+            <div class="inner">
+                <i class="fas fa-ticket-alt stat-icon"></i>
+                <div class="stat-num">{{ my_registered }}</div>
+                <div class="stat-label">Vé đã đăng ký</div>
+            </div>
+            <div class="stat-card-footer"><span>Vé QR của tôi</span><i class="fas fa-arrow-circle-right"></i></div>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{% url 'join-event-list' %}" class="stat-card gradient-emerald">
+            <div class="inner">
+                <i class="fas fa-user-check stat-icon"></i>
+                <div class="stat-num">{{ attended_cnt|default:0 }}</div>
+                <div class="stat-label">Sự kiện đã tham gia</div>
+            </div>
+            <div class="stat-card-footer"><span>Lịch sử tham gia</span><i class="fas fa-arrow-circle-right"></i></div>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{% url 'user-mark' %}" class="stat-card gradient-amber">
+            <div class="inner">
+                <i class="fas fa-trophy stat-icon"></i>
+                <div class="stat-num">{{ my_points }}</div>
+                <div class="stat-label">Xu · {% if my_tier %}{{ my_tier.icon }} {{ my_tier.name }}{% else %}🥉 Tân Binh CNTT{% endif %}</div>
+            </div>
+            <div class="stat-card-footer"><span>Hạng & Bảng vinh danh</span><i class="fas fa-arrow-circle-right"></i></div>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{% url 'event-wish-list' %}" class="stat-card gradient-rose">
+            <div class="inner">
+                <i class="fas fa-heart stat-icon"></i>
+                <div class="stat-num">{{ my_wish_count }}</div>
+                <div class="stat-label">Sự kiện yêu thích</div>
+            </div>
+            <div class="stat-card-footer"><span>Xem danh sách</span><i class="fas fa-arrow-circle-right"></i></div>
+        </a>
+    </div>
+</div>
+
+<!-- Vé QR sắp tới -->
+<div class="events-table-card mb-4">
+    <div class="card-header">
+        <div class="d-flex align-items-center">
+            <div style="width:34px;height:34px;background:#e0e7ff;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-right:10px;">
+                <i class="fas fa-qrcode" style="color:#4f46e5;font-size:15px;"></i>
+            </div>
+            <h5>Vé QR sắp tới của bạn</h5>
+        </div>
+        <a href="{% url 'event-list' %}" class="btn btn-sm btn-outline-primary" style="border-radius:10px;">Khám phá thêm</a>
+    </div>
+    <div class="card-body" style="padding:16px 20px;">
+        <div class="row">
+            {% for t in upcoming_tickets %}
+            <div class="col-md-6 col-xl-3 mb-3">
+                <a href="{% url 'event-ticket' t.id %}" style="text-decoration:none;">
+                    <div style="border:1.5px solid #e0e7ff;border-radius:14px;padding:14px;height:100%;background:#f8fafc;">
+                        <div style="font-size:11px;font-weight:800;color:#6366f1;text-transform:uppercase;">{{ t.event.start_date|date:"d/m/Y" }}</div>
+                        <div style="font-weight:800;color:#1e293b;font-size:13.5px;line-height:1.35;margin:4px 0 8px;">{{ t.event.name|truncatechars:60 }}</div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span style="font-family:monospace;font-size:11.5px;color:#64748b;">#{{ t.ticket_code }}</span>
+                            {% if t.attend_status == 'waitlist' %}
+                            <span class="badge badge-warning">DS chờ</span>
+                            {% else %}
+                            <span class="badge badge-primary"><i class="fas fa-qrcode mr-1"></i>Mở vé</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center text-muted py-3" style="font-size:13.5px;">
+                Bạn chưa có vé sự kiện sắp tới. <a href="{% url 'event-list' %}">Đăng ký ngay</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
 <div class="row">
     <div class="col-lg-3 col-md-6">
         <a href="{% url 'event-category-list' %}" class="stat-card gradient-indigo">
@@ -211,6 +294,14 @@
         </a>
     </div>
 </div>
+
+<!-- Admin Quick Actions -->
+<div class="d-flex flex-wrap mb-4" style="gap:10px;">
+    <a href="{% url 'event-checkin' %}" class="btn btn-success font-weight-bold" style="border-radius:12px;"><i class="fas fa-qrcode mr-1"></i>Mở Cổng Quét QR</a>
+    <a href="{% url 'event-create' %}" class="btn btn-primary font-weight-bold" style="border-radius:12px;"><i class="fas fa-calendar-plus mr-1"></i>Tạo sự kiện mới</a>
+    <a href="{% url 'export-event-members-excel' %}" class="btn btn-outline-success font-weight-bold" style="border-radius:12px;"><i class="fas fa-file-excel mr-1"></i>Xuất báo cáo Excel</a>
+</div>
+{% endif %}
 
 <!-- Analytics Charts Row -->
 <div class="row mb-4">

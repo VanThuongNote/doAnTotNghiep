@@ -130,10 +130,20 @@ class EventManagementAllPhasesTests(TestCase):
         coin.refresh_from_db()
         self.assertEqual(coin.gain_coin, 0)
 
-        # Điểm danh lại -> cộng lại 25 điểm
+        # Thử quét mã QR của vé đã bị đánh dấu Vắng mặt -> phải bị CHẶN (400), không được cộng điểm
+        blocked_res = self.client.post(
+            reverse('event-checkin'),
+            {'action': 'checkin', 'ticket_code': mem.ticket_code},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+        )
+        self.assertEqual(blocked_res.status_code, 400)
+        mem.refresh_from_db()
+        self.assertEqual(mem.attend_status, 'absent')
+
+        # Admin điểm danh bù (allow_override=1) -> cộng lại 25 điểm
         self.client.post(
             reverse('event-checkin'),
-            {'action': 'checkin', 'member_id': mem.id},
+            {'action': 'checkin', 'member_id': mem.id, 'allow_override': '1'},
             HTTP_X_REQUESTED_WITH='XMLHttpRequest'
         )
         coin.refresh_from_db()
@@ -242,4 +252,69 @@ class EventManagementAllPhasesTests(TestCase):
         cal_json = self.client.get(reverse('event-calendar') + '?format=json')
         self.assertEqual(cal_json.status_code, 200)
         self.assertGreaterEqual(len(cal_json.json()['events']), 2)
+
+    def test_auto_waitlist_and_gps_geofence_checkin(self):
+        # 1. User 1 đăng ký lấy chỗ duy nhất (1/1)
+        self.client.login(username='sv_thuong', password='password123')
+        self.client.get(reverse('join-event', args=[self.event.pk]))
+        self.assertTrue(self.event.is_full)
+
+        # 2. User 2 đăng ký vào Danh sách chờ (Auto-Waitlist: ?waitlist=1)
+        self.client.login(username='sv_hai', password='password123')
+        res_wl = self.client.get(reverse('join-event', args=[self.event.pk]) + '?waitlist=1')
+        self.assertEqual(res_wl.status_code, 302)
+        mem2 = EventMember.objects.get(event=self.event, user=self.user2)
+        self.assertEqual(mem2.attend_status, 'waitlist')
+        self.assertEqual(mem2.waitlist_position, 1)
+        self.assertEqual(self.event.waitlist_count, 1)
+
+        # 3. User 1 hủy vé -> Hệ thống tự động đôn User 2 từ 'waitlist' lên 'waiting'
+        self.client.login(username='sv_thuong', password='password123')
+        mem1 = EventMember.objects.get(event=self.event, user=self.user1)
+        self.client.get(reverse('cancel-event-registration', args=[mem1.pk]))
+        mem2.refresh_from_db()
+        self.assertEqual(mem2.attend_status, 'waiting')
+        self.assertEqual(self.event.waitlist_count, 0)
+        self.assertEqual(self.event.registered_count, 1)
+
+        # 4. Kiểm tra Check-in chống gian lận (Khung giờ + GPS Geofencing <= 200m)
+        self.client.login(username='sv_hai', password='password123')
+        # 4a. Ngoài khung giờ check-in (sự kiện còn 2 ngày nữa mới bắt đầu) -> bị chặn
+        res_time = self.client.post(
+            reverse('self-checkin-gps', args=[mem2.pk]),
+            {'lat': self.event.latitude, 'lng': self.event.longitude},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(res_time.status_code, 400)
+        self.assertEqual(res_time.json()['reason'], 'time_window')
+
+        # 4b. Tọa độ GPS ở xa hội trường (~1.8km > 200m) -> bị chặn gian lận vị trí
+        res_far = self.client.post(
+            reverse('self-checkin-gps', args=[mem2.pk]),
+            {
+                'lat': self.event.latitude + 0.015,
+                'lng': self.event.longitude + 0.012,
+                'bypass_time_window': '1',
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(res_far.status_code, 400)
+        self.assertEqual(res_far.json()['reason'], 'geofence')
+        mem2.refresh_from_db()
+        self.assertEqual(mem2.attend_status, 'waiting')
+
+        # 4c. Tọa độ GPS ngay tại hội trường (~15m <= 200m) -> điểm danh thành công & cộng 25 xu
+        res_near = self.client.post(
+            reverse('self-checkin-gps', args=[mem2.pk]),
+            {
+                'lat': self.event.latitude + 0.0001,
+                'lng': self.event.longitude + 0.0001,
+                'bypass_time_window': '1',
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(res_near.status_code, 200)
+        mem2.refresh_from_db()
+        self.assertEqual(mem2.attend_status, 'attending')
+        self.assertEqual(UserCoin.objects.get(user=self.user2).gain_coin, 25)
 

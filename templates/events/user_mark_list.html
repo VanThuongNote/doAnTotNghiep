@@ -1,71 +1,209 @@
 {% extends 'base/base.html' %}
 {% load static %}
-{% block title %}Bảng điểm người dùng | Quản lý Sự kiện{% endblock title %}
-{% block breadcrumb %}Bảng điểm{% endblock breadcrumb %}
+{% block title %}Hạng & Bảng Vinh Danh Điểm Thưởng | Quản lý Sự kiện{% endblock title %}
+{% block breadcrumb_title %}Hạng & Bảng Vinh Danh{% endblock breadcrumb_title %}
+{% block breadcrumb %}Điểm thưởng{% endblock breadcrumb %}
+
+{% block extrahead %}
+<style>
+.tier-hero-card {
+    background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 55%, #6366f1 100%);
+    border-radius: 20px;
+    padding: 28px 32px;
+    color: #fff;
+    box-shadow: 0 12px 36px rgba(67, 56, 202, 0.25);
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+}
+.tier-hero-card::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+}
+.podium-card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(15,23,42,0.06);
+    border: 1.5px solid #f1f5f9;
+    transition: all 0.25s;
+    height: 100%;
+}
+.podium-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(79,70,229,0.12);
+}
+.podium-1 { border-color: #fde68a; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 60%); }
+.podium-2 { border-color: #e2e8f0; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 60%); }
+.podium-3 { border-color: #fed7aa; background: linear-gradient(180deg, #fff7ed 0%, #ffffff 60%); }
+.medal-circle {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    font-size: 26px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+</style>
+{% endblock extrahead %}
 
 {% block content %}
-<div class="premium-card">
-    <div class="card-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);border:none;padding:22px 28px;">
-        <div class="d-flex align-items-center">
-            <div style="width:40px;height:40px;background:rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-right:14px;">
-                <i class="fas fa-star" style="color:#fbbf24;font-size:18px;"></i>
+<!-- Thẻ Hạng & Ví Điểm Cá Nhân -->
+<div class="tier-hero-card">
+    <div class="row align-items-center" style="position:relative; z-index:1;">
+        <div class="col-lg-7 mb-3 mb-lg-0">
+            <div class="d-flex align-items-center mb-2" style="gap:10px;">
+                <span class="badge px-3 py-1" style="background:rgba(255,255,255,0.18); color:#fff; border-radius:20px; font-size:12px;">
+                    {% if my_coin %}{{ my_coin.tier_info.icon }} {{ my_coin.tier_info.name }}{% else %}🥉 Tân Binh CNTT{% endif %}
+                </span>
+                {% if my_rank %}
+                <span class="badge px-3 py-1" style="background:#fbbf24; color:#1e293b; border-radius:20px; font-size:12px; font-weight:800;">
+                    <i class="fas fa-crown mr-1"></i>Hạng #{{ my_rank }} Toàn Hệ Thống
+                </span>
+                {% endif %}
             </div>
-            <div>
-                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">Bảng điểm người dùng</h5>
-                <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ usermark|length }} bản ghi</div>
+            <h3 style="font-weight:900; margin:0 0 6px; font-size:26px;">
+                {{ user.get_full_name|default:user.username }}
+            </h3>
+            <p style="color:rgba(255,255,255,0.8); font-size:13.5px; margin:0 0 16px;">
+                Tích lũy điểm thưởng bằng cách đăng ký và quét mã QR điểm danh tham dự các hội thảo, workshop CNTT & AI.
+            </p>
+            {% if my_coin and my_coin.tier_info.remain > 0 %}
+            <div style="max-width:440px;">
+                <div class="d-flex justify-content-between mb-1" style="font-size:12px; color:rgba(255,255,255,0.9); font-weight:600;">
+                    <span>Tiến độ lên hạng: {{ my_coin.tier_info.next_name }}</span>
+                    <span>Còn thiếu {{ my_coin.tier_info.remain }} xu</span>
+                </div>
+                <div class="progress" style="height:8px; border-radius:10px; background:rgba(255,255,255,0.2);">
+                    <div class="progress-bar bg-warning" role="progressbar" style="width: {{ my_coin.tier_info.progress }}%; border-radius:10px;"></div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        <div class="col-lg-5 text-lg-right">
+            <div style="display:inline-block; background:rgba(255,255,255,0.12); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.2); border-radius:18px; padding:18px 28px; text-align:center;">
+                <div style="font-size:11.5px; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,0.75); font-weight:700;">Tổng Điểm Tích Lũy</div>
+                <div style="font-size:42px; font-weight:900; color:#fbbf24; line-height:1.1; margin:4px 0;">
+                    <i class="fas fa-coins mr-2" style="font-size:32px;"></i>{{ my_points }} <span style="font-size:18px; color:#fff;">Xu</span>
+                </div>
+                {% if user.is_staff or user.is_superuser %}
+                <a href="{% url 'create-user-mark' %}" class="btn btn-warning btn-sm font-weight-bold text-dark mt-2" style="border-radius:10px;">
+                    <i class="fas fa-plus-circle mr-1"></i>Cộng điểm thành viên
+                </a>
+                {% endif %}
             </div>
         </div>
-        {% if user.is_staff or user.is_superuser %}
-        <a href="{% url 'create-user-mark' %}" class="btn btn-warning btn-sm font-weight-bold text-white" style="border-radius:10px;">
-            <i class="fas fa-plus mr-1"></i>Gán điểm
-        </a>
-        {% endif %}
+    </div>
+</div>
+
+<!-- Podium Top 3 Sinh Viên Năng Nổ -->
+{% if top3 %}
+<div class="row mb-4">
+    {% for top in top3 %}
+    <div class="col-md-4 mb-3 mb-md-0">
+        <div class="podium-card podium-{{ forloop.counter }}">
+            <div class="medal-circle" style="background:{% if forloop.counter == 1 %}#fef3c7{% elif forloop.counter == 2 %}#f1f5f9{% else %}#ffedd5{% endif %};">
+                {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% else %}🥉{% endif %}
+            </div>
+            <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">
+                TOP #{{ forloop.counter }} VINH DANH
+            </div>
+            <h5 style="font-weight:800; color:#1e293b; margin:4px 0;">
+                {{ top.user.get_full_name|default:top.user.username }}
+            </h5>
+            <div class="mb-2">
+                <span class="badge px-3 py-1" style="background:{{ top.tier_info.bg }}; color:{{ top.tier_info.color }}; border-radius:20px; font-size:11.5px; font-weight:700;">
+                    {{ top.tier_info.icon }} {{ top.tier_info.name }}
+                </span>
+            </div>
+            <div style="font-size:24px; font-weight:900; color:#d97706;">
+                <i class="fas fa-coins mr-1" style="font-size:18px;"></i>{{ top.gain_coin }} Xu
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Bảng Xếp Hạng Chi Tiết -->
+<div class="premium-card">
+    <div class="card-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);border:none;padding:20px 26px;">
+        <div class="d-flex align-items-center">
+            <div style="width:40px;height:40px;background:rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-right:14px;">
+                <i class="fas fa-trophy" style="color:#fbbf24;font-size:18px;"></i>
+            </div>
+            <div>
+                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">Bảng Xếp Hạng Thành Viên Năng Nổ</h5>
+                <div style="font-size:12px;color:rgba(255,255,255,0.8);">{{ usermark|length }} thành viên đã tích lũy điểm thưởng sự kiện</div>
+            </div>
+        </div>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
-                <thead style="background:#f5f3ff;font-size:12px;color:#64748b;text-transform:uppercase;">
+                <thead style="background:#f8fafc;font-size:12px;color:#64748b;text-transform:uppercase;">
                     <tr>
-                        <th style="padding-left:22px;">STT</th>
-                        <th>Người dùng</th>
-                        <th>Loại nhận điểm</th>
-                        <th>Số xu / điểm</th>
-                        <th>Trạng thái</th>
+                        <th style="padding-left:24px; width:90px;">Thứ hạng</th>
+                        <th>Thành viên</th>
+                        <th>Danh hiệu hiện tại</th>
+                        <th>Nguồn tích lũy</th>
+                        <th class="text-right" style="padding-right:28px;">Tổng điểm thưởng</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in usermark %}
-                    <tr>
-                        <td style="padding-left:22px;font-weight:700;color:#94a3b8;">{{ forloop.counter }}</td>
+                    <tr {% if item.user_id == user.id %}style="background:#eef2ff;"{% endif %}>
+                        <td style="padding-left:24px;font-weight:800;color:#475569;font-size:14px;">
+                            {% if forloop.counter == 1 %}🥇 #1
+                            {% elif forloop.counter == 2 %}🥈 #2
+                            {% elif forloop.counter == 3 %}🥉 #3
+                            {% else %}#{{ forloop.counter }}{% endif %}
+                        </td>
                         <td>
                             <div class="d-flex align-items-center">
-                                <div class="avatar-sm mr-2">{{ item.user|slice:":1"|upper }}</div>
-                                <span style="font-weight:600;color:#1e293b;">{{ item.user }}</span>
+                                <div class="avatar-sm avatar-indigo mr-2">{{ item.user.username|slice:":1"|upper }}</div>
+                                <div>
+                                    <div style="font-weight:700;color:#1e293b;">
+                                        {{ item.user.get_full_name|default:item.user.username }}
+                                        {% if item.user_id == user.id %}<span class="badge badge-primary ml-1">Bạn</span>{% endif %}
+                                    </div>
+                                    <div style="font-size:11.5px;color:#94a3b8;">@{{ item.user.username }}</div>
+                                </div>
                             </div>
                         </td>
-                        <td style="color:#374151;font-size:13px;">{{ item.gain_type }}</td>
                         <td>
-                            <span class="coin-badge">
-                                <i class="fas fa-coins"></i>{{ item.gain_coin }}
+                            <span style="background:{{ item.tier_info.bg }};color:{{ item.tier_info.color }};padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;">
+                                {{ item.tier_info.icon }} {{ item.tier_info.name }}
                             </span>
                         </td>
-                        <td>
-                            {% if item.status == 'active' or item.status == 'Hoạt động' %}
-                            <span style="background:#ede9fe;color:#4f46e5;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;">
-                                <i class="fas fa-check-circle mr-1" style="font-size:10px;"></i>{{ item.status }}
-                            </span>
+                        <td style="color:#475569;font-size:13px;">
+                            {% if item.gain_type == 'event' %}
+                            <i class="fas fa-calendar-check text-success mr-1"></i>Tham gia & Check-in QR Sự kiện
                             {% else %}
-                            <span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;">
-                                {{ item.status }}
-                            </span>
+                            <i class="fas fa-award text-primary mr-1"></i>Thưởng đóng góp hoạt động
                             {% endif %}
+                        </td>
+                        <td class="text-right" style="padding-right:28px;">
+                            <span class="coin-badge" style="font-size:16px; font-weight:900;">
+                                <i class="fas fa-coins"></i> {{ item.gain_coin }} Xu
+                            </span>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
                         <td colspan="5" style="text-align:center;padding:60px;color:#94a3b8;">
-                            <i class="fas fa-star" style="font-size:48px;display:block;margin-bottom:14px;opacity:0.2;color:#4f46e5;"></i>
-                            <div style="font-size:15px;font-weight:600;">Chưa có dữ liệu điểm nào</div>
+                            <i class="fas fa-trophy" style="font-size:48px;display:block;margin-bottom:14px;opacity:0.2;color:#4f46e5;"></i>
+                            <div style="font-size:15px;font-weight:600;">Chưa có dữ liệu điểm thưởng nào</div>
                         </td>
                     </tr>
                     {% endfor %}

@@ -296,25 +296,24 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     calendar.render();
 
-    // 2. Khởi tạo Bản đồ OpenStreetMap (Leaflet + CartoDB Voyager CDN không bị chặn 403)
+    // 2. Khởi tạo Bản đồ OpenStreetMap (Leaflet + Esri / OSM không cần API Key)
     var map = L.map('allEventsLeafletMap').setView([16.060, 108.210], 12);
-    var voyagerLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        maxZoom: 20,
-        subdomains: 'abcd',
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+    var osmStdLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
+    var esriStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '&copy; Esri'
+    });
     var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
         attribution: '&copy; Esri'
     });
-    var osmStdLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
-    });
     L.control.layers({
-        "🗺️ Bản đồ Đường phố (Sắc nét)": voyagerLayer,
-        "🛰️ Bản đồ Vệ tinh": satelliteLayer,
-        "🌍 OpenStreetMap Chuẩn": osmStdLayer
+        "🌍 OpenStreetMap Chuẩn": osmStdLayer,
+        "🗺️ Bản đồ Đường phố (Esri)": esriStreetLayer,
+        "🛰️ Bản đồ Vệ tinh": satelliteLayer
     }).addTo(map);
 
     var markersLayer = L.layerGroup().addTo(map);

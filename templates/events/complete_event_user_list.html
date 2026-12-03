@@ -11,13 +11,17 @@
                 <i class="fas fa-users" style="color:#fff;font-size:18px;"></i>
             </div>
             <div>
-                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">Thành viên hoàn thành sự kiện</h5>
-                <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ completeuser|length }} thành viên</div>
+                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">
+                    {% if user.is_staff or user.is_superuser %}Thành viên hoàn thành sự kiện{% else %}Sự kiện tôi đã tham gia{% endif %}
+                </h5>
+                <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ completeuser|length }} bản ghi</div>
             </div>
         </div>
+        {% if user.is_staff or user.is_superuser %}
         <a href="{% url 'event-create' %}" class="btn btn-light btn-sm font-weight-bold" style="border-radius:10px;">
             <i class="fas fa-plus mr-1"></i>Tạo sự kiện mới
         </a>
+        {% endif %}
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">

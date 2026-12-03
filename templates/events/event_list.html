@@ -76,14 +76,18 @@
                     <a href="{% url 'join-event' event.id %}" class="btn btn-outline-success btn-sm font-weight-bold" title="Bạn đã đăng ký - Xem vé QR">
                         <i class="fas fa-check-circle mr-1"></i>Đã đăng ký
                     </a>
-                    {% elif event.is_full %}
-                    <button class="btn btn-secondary btn-sm" disabled title="Sự kiện đã đủ số lượng">
-                        <i class="fas fa-ban mr-1"></i>Hết chỗ
-                    </button>
+                    {% elif event.id in waitlist_event_ids %}
+                    <a href="{% url 'join-event' event.id %}" class="btn btn-warning btn-sm font-weight-bold text-dark" title="Đang trong danh sách chờ">
+                        <i class="fas fa-hourglass-half mr-1"></i>Trong DS chờ
+                    </a>
                     {% elif event.is_expired %}
                     <button class="btn btn-secondary btn-sm" disabled title="Sự kiện đã kết thúc hoặc đóng đăng ký">
                         <i class="fas fa-lock mr-1"></i>Đã đóng
                     </button>
+                    {% elif event.is_full %}
+                    <a href="{% url 'join-event' event.id %}?waitlist=1" class="btn btn-warning btn-sm font-weight-bold text-dark" title="Hết chỗ chính thức - Bấm để vào Danh sách chờ tự động">
+                        <i class="fas fa-user-clock mr-1"></i>Vào DS chờ
+                    </a>
                     {% else %}
                     <a href="{% url 'join-event' event.id %}" class="btn btn-success btn-sm" title="Đăng ký & Lấy Vé QR">
                         <i class="fa fa-ticket-alt mr-1"></i>Đăng ký

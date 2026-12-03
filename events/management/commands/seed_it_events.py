@@ -10,8 +10,13 @@ from events.models import (
     Event,
     EventAgenda,
     EventCategory,
+    EventFeedback,
     EventImage,
+    EventMember,
+    EventUserWishList,
     JobCategory,
+    UserCoin,
+    UserProfile,
 )
 
 
@@ -726,7 +731,7 @@ class Command(BaseCommand):
                 "start_date": today + timedelta(days=23),
                 "end_date": today + timedelta(days=23),
                 "points": 30,
-                "max_attende": 130,
+                "max_attende": 1,
                 "img": "event_image/it_blockchain_fintech_2026.png",
                 "palette": ((38, 22, 10), (180, 83, 9), (252, 211, 77)),
                 "subtitle": "Ứng dụng chuỗi khối trong truy xuất nguồn gốc, xác thực văn bằng số chống giả và cổng thanh toán điện tử",
@@ -846,10 +851,132 @@ class Command(BaseCommand):
                 )
                 backfilled += 1
 
+        # 5. Tạo 4 tài khoản user1, user2, user3, user4 (mật khẩu: 123456azz)
+        #    và đăng ký sự kiện với đầy đủ trạng thái: Đã điểm danh (attending), Chờ điểm danh (waiting), Vắng mặt (absent)
+        sample_users_data = [
+            {
+                "username": "user1",
+                "first_name": "Minh Quân",
+                "last_name": "Trần",
+                "email": "user1@dau.edu.vn",
+                "phone": "0905111222",
+                "address": "566 Núi Thành, Hải Châu, Đà Nẵng",
+                "registrations": [
+                    (2026101, "attending"),  # Hội thảo AI & Generative Agents (+30 xu)
+                    (2026102, "waiting"),    # Workshop Cloud & DevOps (Chờ điểm danh)
+                    (2026103, "absent"),     # Diễn đàn An toàn Thông tin (Vắng mặt)
+                    (2026109, "attending"),  # Hội nghị Thượng đỉnh AI Tạo sinh (+45 xu)
+                    (2026114, "waiting"),    # Diễn đàn Blockchain 2026 (Suất 1/1 để demo Waitlist & FIFO)
+                ],
+            },
+            {
+                "username": "user2",
+                "first_name": "Bảo Ngọc",
+                "last_name": "Lê Thị",
+                "email": "user2@dau.edu.vn",
+                "phone": "0905222333",
+                "address": "Nguyễn Văn Linh, Thanh Khê, Đà Nẵng",
+                "registrations": [
+                    (2026102, "attending"),  # Workshop Cloud & DevOps (+35 xu)
+                    (2026104, "waiting"),    # Cuộc thi DAU IT Hackathon (Chờ điểm danh)
+                    (2026105, "absent"),     # Chuyên đề Fullstack Web (Vắng mặt)
+                    (2026110, "waiting"),    # Workshop Thị giác Máy tính (Chờ điểm danh)
+                ],
+            },
+            {
+                "username": "user3",
+                "first_name": "Hoàng Khang",
+                "last_name": "Phạm",
+                "email": "user3@dau.edu.vn",
+                "phone": "0905333444",
+                "address": "Phạm Văn Đồng, Sơn Trà, Đà Nẵng",
+                "registrations": [
+                    (2026104, "attending"),  # Cuộc thi DAU IT Hackathon (+50 xu)
+                    (2026106, "waiting"),    # Ngày hội Tuyển dụng IT Job Fair (Chờ điểm danh)
+                    (2026107, "absent"),     # Bootcamp Khoa học Dữ liệu (Vắng mặt)
+                    (2026111, "attending"),  # Chuyên đề RAG & Vector Database (+40 xu)
+                ],
+            },
+            {
+                "username": "user4",
+                "first_name": "Thảo Vy",
+                "last_name": "Nguyễn",
+                "email": "user4@dau.edu.vn",
+                "phone": "0905444555",
+                "address": "Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng",
+                "registrations": [
+                    (2026106, "attending"),  # Ngày hội Tuyển dụng IT Job Fair (+40 xu)
+                    (2026108, "absent"),     # Tech Talk UI/UX & Product Design (Vắng mặt)
+                    (2026112, "waiting"),    # Hội thảo Vi mạch Bán dẫn & AIoT (Chờ điểm danh)
+                    (2026113, "waiting"),    # Cuộc thi Đấu trường Trí tuệ Nhân tạo (Chờ điểm danh)
+                ],
+            },
+        ]
+
+        waitlist_demo_ev = Event.objects.filter(uid=2026114).first()
+        if waitlist_demo_ev:
+            EventMember.objects.filter(event=waitlist_demo_ev).delete()
+
+        reg_summary = []
+        for udata in sample_users_data:
+            u_obj, _ = User.objects.get_or_create(
+                username=udata["username"],
+                defaults={
+                    "email": udata["email"],
+                    "first_name": udata["first_name"],
+                    "last_name": udata["last_name"],
+                },
+            )
+            u_obj.email = udata["email"]
+            u_obj.first_name = udata["first_name"]
+            u_obj.last_name = udata["last_name"]
+            u_obj.is_staff = False
+            u_obj.is_superuser = False
+            u_obj.set_password("123456azz")
+            u_obj.save()
+
+            UserProfile.objects.update_or_create(
+                user=u_obj,
+                defaults={
+                    "phone": udata["phone"],
+                    "address": udata["address"],
+                },
+            )
+
+            earned_points = 0
+            for ev_uid, att_status in udata["registrations"]:
+                ev_obj = Event.objects.filter(uid=ev_uid).first()
+                if not ev_obj:
+                    continue
+                EventMember.objects.update_or_create(
+                    event=ev_obj,
+                    user=u_obj,
+                    defaults={
+                        "attend_status": att_status,
+                        "status": "active",
+                        "created_user": u_obj,
+                        "updated_user": admin_user,
+                    },
+                )
+                if att_status == "attending":
+                    earned_points += int(ev_obj.points or 0)
+
+            UserCoin.objects.update_or_create(
+                user=u_obj,
+                defaults={
+                    "gain_type": "event",
+                    "gain_coin": earned_points,
+                    "status": "active",
+                    "created_user": admin_user,
+                    "updated_user": admin_user,
+                },
+            )
+            reg_summary.append(f"{u_obj.username} ({earned_points} xu)")
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Hoàn tất! Đã tạo mới {created_count} sự kiện CNTT, cập nhật {updated_count} sự kiện, "
-                f"và bổ sung ảnh banner cho {backfilled} sự kiện cũ."
+                f"bổ sung ảnh banner cho {backfilled} sự kiện cũ, và thiết lập 4 tài khoản mẫu: {', '.join(reg_summary)}."
             )
         )
 

@@ -5,19 +5,30 @@
 
 {% block content %}
 <div class="premium-card">
-    <div class="card-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);border:none;padding:22px 28px;">
+    <div class="card-header d-flex justify-content-between align-items-center"
+        style="background:linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);border:none;padding:22px 28px;">
         <div class="d-flex align-items-center">
-            <div style="width:40px;height:40px;background:rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-right:14px;">
+            <div
+                style="width:40px;height:40px;background:rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-right:14px;">
                 <i class="fas fa-heart" style="color:#fff;font-size:18px;"></i>
             </div>
             <div>
-                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">Danh sách sự kiện yêu thích</h5>
+                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">
+                    {% if user.is_staff or user.is_superuser %}Danh sách sự kiện yêu thích{% else %}Sự kiện yêu thích của tôi{% endif %}
+                </h5>
                 <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ eventwish|length }} sự kiện</div>
             </div>
         </div>
-        <a href="{% url 'add-event-wish-user' %}" class="btn btn-light btn-sm font-weight-bold" style="border-radius:10px;">
+        {% if user.is_staff or user.is_superuser %}
+        <a href="{% url 'add-event-wish-user' %}" class="btn btn-light btn-sm font-weight-bold"
+            style="border-radius:10px;">
             <i class="fas fa-heart mr-1 text-danger"></i>Thêm yêu thích
         </a>
+        {% else %}
+        <a href="{% url 'event-list' %}" class="btn btn-light btn-sm font-weight-bold" style="border-radius:10px;">
+            <i class="fas fa-compass mr-1 text-danger"></i>Khám phá thêm sự kiện
+        </a>
+        {% endif %}
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -40,16 +51,19 @@
                         </td>
                         <td style="color:#374151;font-size:13px;">{{ wish.user }}</td>
                         <td>
-                            <span style="background:#ffe4e6;color:#e11d48;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;">
+                            <span
+                                style="background:#ffe4e6;color:#e11d48;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;">
                                 <i class="fas fa-heart mr-1" style="font-size:10px;"></i>{{ wish.status }}
                             </span>
                         </td>
                         <td class="text-center">
-                            <a href="{% url 'event-detail' wish.event.pk %}" class="action-btn mr-1" style="background:#e0e7ff;color:#4f46e5;" title="Xem sự kiện">
+                            <a href="{% url 'event-detail' wish.event.pk %}" class="action-btn mr-1"
+                                style="background:#e0e7ff;color:#4f46e5;" title="Xem sự kiện">
                                 <i class="fas fa-eye"></i>
                             </a>
                             {% if user.is_staff or user.is_superuser or wish.user == user %}
-                            <a href="{% url 'remove-event-user-wish' wish.pk %}" class="action-btn" style="background:#fee2e2;color:#dc2626;" title="Xóa khỏi yêu thích">
+                            <a href="{% url 'remove-event-user-wish' wish.pk %}" class="action-btn"
+                                style="background:#fee2e2;color:#dc2626;" title="Xóa khỏi yêu thích">
                                 <i class="fas fa-heart-broken"></i>
                             </a>
                             {% endif %}
@@ -58,7 +72,8 @@
                     {% empty %}
                     <tr>
                         <td colspan="5" style="text-align:center;padding:60px;color:#94a3b8;">
-                            <i class="fas fa-heart" style="font-size:48px;display:block;margin-bottom:14px;opacity:0.2;color:#f43f5e;"></i>
+                            <i class="fas fa-heart"
+                                style="font-size:48px;display:block;margin-bottom:14px;opacity:0.2;color:#f43f5e;"></i>
                             <div style="font-size:15px;font-weight:600;">Chưa có sự kiện yêu thích nào</div>
                         </td>
                     </tr>

@@ -5,12 +5,11 @@ from .models import (
     Event,
     EventImage,
     EventAgenda,
-    EventCategory,
-    EventMember,
-    EventUserWishList,
-    UserCoin,
     EventFeedback,
 )
+from categories.forms import EventCategoryForm
+from checkin.forms import EventMemberForm, EventUserWishListForm
+from rewards.forms import UserCoinForm
 
 
 class EventForm(forms.ModelForm):
@@ -117,66 +116,6 @@ class EventCreateMultiForm(MultiModelForm):
     }
 
 
-class EventCategoryForm(forms.ModelForm):
-    class Meta:
-        model = EventCategory
-        fields = ['name', 'code', 'image', 'priority', 'status']
-        labels = {
-            'name': 'Tên danh mục',
-            'code': 'Mã danh mục',
-            'image': 'Hình ảnh đại diện',
-            'priority': 'Thứ tự ưu tiên',
-            'status': 'Trạng thái hoạt động',
-        }
-
-
-class EventMemberForm(forms.ModelForm):
-    class Meta:
-        model = EventMember
-        fields = ['event', 'user', 'attend_status', 'status']
-        labels = {
-            'event': 'Chọn sự kiện',
-            'user': 'Chọn người dùng / thành viên',
-            'attend_status': 'Trạng thái điểm danh',
-            'status': 'Trạng thái tài khoản',
-        }
-
-
-class EventUserWishListForm(forms.ModelForm):
-    class Meta:
-        model = EventUserWishList
-        fields = ['event', 'user', 'status']
-        labels = {
-            'event': 'Sự kiện yêu thích',
-            'user': 'Người dùng',
-            'status': 'Trạng thái',
-        }
-
-
-class UserCoinForm(forms.ModelForm):
-    class Meta:
-        model = UserCoin
-        fields = ['user', 'gain_type', 'gain_coin', 'status']
-        labels = {
-            'user': 'Người dùng',
-            'gain_type': 'Loại tích điểm',
-            'gain_coin': 'Số điểm thưởng cộng thêm (Xu)',
-            'status': 'Trạng thái',
-        }
-
-    def validate_unique(self):
-        # Cho phép chọn user đã có bản ghi UserCoin để cộng dồn điểm
-        exclude = self._get_validation_exclusions()
-        if isinstance(exclude, set):
-            exclude.add('user')
-        elif 'user' not in exclude:
-            exclude.append('user')
-        try:
-            self.instance.validate_unique(exclude=exclude)
-        except forms.ValidationError as e:
-            self._update_errors(e)
-
-
 class EventFeedbackForm(forms.ModelForm):
     class Meta:
         model = EventFeedback
@@ -202,3 +141,15 @@ class EventFeedbackForm(forms.ModelForm):
                 'placeholder': 'Chia sẻ cảm nhận của bạn về nội dung, diễn giả, công tác tổ chức...'
             }),
         }
+
+__all__ = [
+    'EventForm',
+    'EventImageForm',
+    'EventAgendaForm',
+    'EventCreateMultiForm',
+    'EventFeedbackForm',
+    'EventCategoryForm',
+    'EventMemberForm',
+    'EventUserWishListForm',
+    'UserCoinForm',
+]

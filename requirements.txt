@@ -7,6 +7,7 @@ django-crispy-forms==2.7
 django-js-asset==4.1.0
 django-mapbox-location-field==2.1.0
 mysqlclient==2.2.8
+openpyxl==3.1.5
 pillow==12.2.0
 python-dotenv==1.1.1
 sqlparse==0.5.5

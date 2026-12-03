@@ -61,6 +61,11 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
+# Local thesis document drafts
+*.docx
+BAO_CAO_*.md
+SLIDE_*.md
+
 # Flask stuff:
 instance/
 .webassets-cache

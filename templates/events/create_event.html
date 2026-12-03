@@ -107,10 +107,9 @@
 
             if (typeof L !== 'undefined') {
                 var osmMap = L.map('osmPickerMap').setView([16.047079, 108.220832], 14);
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                    maxZoom: 20,
-                    subdomains: 'abcd',
-                    attribution: '&copy; OpenStreetMap &copy; CARTO'
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap contributors'
                 }).addTo(osmMap);
                 var marker = L.marker([16.047079, 108.220832], { draggable: true }).addTo(osmMap);
                 function setCoords(lat, lng) {
@@ -145,13 +144,5 @@
             });
         }
     });
-
-    if (document.getElementById('location-field-map') && '{{ mapbox_key }}') {
-        mapboxgl.accessToken = '{{ mapbox_key }}';
-        var map = new mapboxgl.Map({
-            container: 'location-field-map',
-            style: 'mapbox://styles/mapbox/streets-v11'
-        });
-    }
 </script>
 {% endblock content %}
