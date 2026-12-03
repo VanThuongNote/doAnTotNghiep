@@ -1,0 +1,101 @@
+{% extends 'base/base.html' %}
+{% block title %}Quản lý & Duyệt Yêu cầu Tổ chức Sự kiện | Admin{% endblock title %}
+{% block breadcrumb_title %}Duyệt Yêu cầu Tổ chức Sự kiện{% endblock breadcrumb_title %}
+{% block breadcrumb %}Duyệt tổ chức sự kiện{% endblock breadcrumb %}
+
+{% block content %}
+<div class="container-fluid py-2">
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4" style="gap:10px;">
+        <div class="d-flex flex-wrap" style="gap:8px;">
+            <a href="{% url 'manage-event-proposals' %}" class="btn btn-sm {% if not selected_status %}btn-primary{% else %}btn-outline-secondary{% endif %} font-weight-bold" style="border-radius:20px;">Tất cả</a>
+            <a href="{% url 'manage-event-proposals' %}?status=pending" class="btn btn-sm {% if selected_status == 'pending' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %} font-weight-bold" style="border-radius:20px;">⏳ Chờ duyệt ({{ pending_count }})</a>
+            <a href="{% url 'manage-event-proposals' %}?status=approved" class="btn btn-sm {% if selected_status == 'approved' %}btn-success{% else %}btn-outline-success{% endif %} font-weight-bold" style="border-radius:20px;">✅ Đã phê duyệt ({{ approved_count }})</a>
+            <a href="{% url 'manage-event-proposals' %}?status=rejected" class="btn btn-sm {% if selected_status == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %} font-weight-bold" style="border-radius:20px;">❌ Đã từ chối ({{ rejected_count }})</a>
+        </div>
+        <a href="{% url 'organizer-directory' %}" class="btn btn-outline-primary btn-sm font-weight-bold" style="border-radius:10px;">
+            <i class="fas fa-building mr-1"></i>Danh bạ Cơ quan Tổ chức
+        </a>
+    </div>
+
+    {% for p in proposals %}
+    <div class="card border-0 shadow-sm mb-3" style="border-radius:16px; border-left:5px solid {% if p.status == 'approved' %}#10b981{% elif p.status == 'rejected' %}#ef4444{% else %}#f59e0b{% endif %} !important;">
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <div class="col-lg-7">
+                    <div class="d-flex align-items-center flex-wrap mb-1" style="gap:8px;">
+                        <span class="badge badge-primary">{{ p.category.name }}</span>
+                        <span class="badge badge-light border">{{ p.get_unit_type_display }}</span>
+                        {% if p.status == 'approved' %}
+                        <span class="badge badge-success">✅ Đã phê duyệt & Tạo sự kiện</span>
+                        {% elif p.status == 'rejected' %}
+                        <span class="badge badge-danger">❌ Đã từ chối</span>
+                        {% else %}
+                        <span class="badge badge-warning text-dark">⏳ Chờ phê duyệt</span>
+                        {% endif %}
+                    </div>
+                    <h5 style="font-weight:800; color:#1e293b; margin:6px 0;">{{ p.event_name }}</h5>
+                    <div style="font-size:13px; color:#334155; margin-bottom:6px;">
+                        <i class="fas fa-building text-indigo mr-1"></i>Đơn vị: <strong>{{ p.organizer_name }}</strong> •
+                        Người liên hệ: <strong>{{ p.contact_person }}</strong> ({{ p.contact_phone }} - {{ p.contact_email }})
+                    </div>
+                    <div style="font-size:13px; color:#475569; margin-bottom:6px;">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>Địa điểm: <strong>{{ p.venue }}</strong> •
+                        <i class="far fa-clock text-primary ml-2 mr-1"></i><strong>{{ p.start_time|time:"H:i" }} - {{ p.end_time|time:"H:i" }}</strong> ngày <strong>{{ p.start_date|date:"d/m/Y" }}</strong>
+                        {% if p.end_date != p.start_date %}→ {{ p.end_date|date:"d/m/Y" }}{% endif %}
+                    </div>
+                    <div style="font-size:13px; color:#475569;">
+                        Quy mô dự kiến: <strong>{{ p.expected_attendees }} người</strong> •
+                        Giá vé người tham dự: <strong>{{ p.ticket_price_display }}</strong> •
+                        Phí thuê & tổ chức: <strong class="text-success">{{ p.estimated_fee_display }}</strong>
+                    </div>
+                    <div class="mt-2 p-2 bg-light" style="border-radius:10px; font-size:12.5px; color:#475569;">
+                        {{ p.description }}
+                    </div>
+                </div>
+
+                <div class="col-lg-5 mt-3 mt-lg-0">
+                    {% if p.status == 'pending' %}
+                    <form method="POST" class="p-3" style="background:#f8fafc; border-radius:14px; border:1px solid #e2e8f0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="proposal_id" value="{{ p.id }}">
+                        <div class="form-group mb-2">
+                            <label style="font-size:12px; font-weight:700;">Xác nhận Phí tổ chức (VNĐ):</label>
+                            <input type="number" name="final_fee" value="{{ p.estimated_fee }}" class="form-control form-control-sm" min="0">
+                        </div>
+                        <div class="form-group mb-2">
+                            <label style="font-size:12px; font-weight:700;">Ghi chú phản hồi cho đơn vị:</label>
+                            <input type="text" name="manager_note" class="form-control form-control-sm" placeholder="VD: Đã chốt Hội trường A & phí dịch vụ...">
+                        </div>
+                        <div class="d-flex" style="gap:8px;">
+                            <button type="submit" name="action" value="approve" class="btn btn-success btn-sm font-weight-bold flex-fill" style="border-radius:8px;">
+                                <i class="fas fa-check-circle mr-1"></i>Phê duyệt & Đăng Sự kiện
+                            </button>
+                            <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-sm font-weight-bold" style="border-radius:8px;">
+                                <i class="fas fa-times mr-1"></i>Từ chối
+                            </button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="p-3" style="background:#f8fafc; border-radius:14px; font-size:13px;">
+                        <div><strong>Người xét duyệt:</strong> {{ p.reviewed_by.username|default:"Admin" }}</div>
+                        <div class="mt-1"><strong>Phản hồi:</strong> {{ p.manager_note }}</div>
+                        {% if p.approved_event %}
+                        <a href="{% url 'event-detail' p.approved_event.pk %}" class="btn btn-primary btn-sm font-weight-bold mt-2" style="border-radius:8px;">
+                            <i class="fas fa-external-link-alt mr-1"></i>Mở Sự kiện đã tạo
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card border-0 shadow-sm p-5 text-center text-muted" style="border-radius:16px;">
+        <i class="fas fa-inbox fa-3x mb-3" style="opacity:0.3;"></i>
+        <h6>Chưa có hồ sơ đề xuất tổ chức sự kiện nào.</h6>
+    </div>
+    {% endfor %}
+</div>
+{% endblock content %}
+

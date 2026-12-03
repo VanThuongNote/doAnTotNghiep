@@ -1,0 +1,182 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block title %}Đăng ký Tổ chức Sự kiện | Liên hệ Ban Quản Lý{% endblock title %}
+{% block breadcrumb_title %}Đăng ký Tổ chức Sự kiện{% endblock breadcrumb_title %}
+{% block breadcrumb %}Liên hệ tổ chức{% endblock breadcrumb %}
+
+{% block content %}
+<div class="container-fluid py-2">
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <div class="card border-0 shadow-sm" style="border-radius:18px; overflow:hidden;">
+                <div class="p-4 text-white" style="background:linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);">
+                    <h4 style="font-weight:900; margin:0 0 6px;"><i class="fas fa-handshake mr-2"></i>Hồ Sơ Đăng Ký Tổ Chức Sự Kiện</h4>
+                    <p style="margin:0; font-size:13.5px; color:rgba(255,255,255,0.88);">
+                        Điền thông tin đơn vị tổ chức, địa điểm, khung giờ và quy mô dự kiến. Hệ thống sẽ tự động kiểm tra chống trùng lịch hội trường và gửi trực tiếp tới Người quản lý phê duyệt.
+                    </p>
+                </div>
+                <div class="card-body p-4">
+                    {% if not user.is_authenticated %}
+                    <div class="alert alert-info" style="border-radius:12px;">
+                        <i class="fas fa-info-circle mr-1"></i>Bạn đang xem ở chế độ khách. Để gửi hồ sơ và nhận thông báo kết quả duyệt, vui lòng <a href="{% url 'login' %}?next={{ request.path }}" class="font-weight-bold">Đăng nhập</a> hoặc <a href="{% url 'register' %}?next={{ request.path }}" class="font-weight-bold">Tạo tài khoản nhanh</a>.
+                    </div>
+                    {% endif %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger" style="border-radius:12px;">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <form method="POST">
+                        {% csrf_token %}
+                        <h6 class="font-weight-bold text-primary mb-3"><i class="fas fa-building mr-1"></i>1. Thông tin Cơ quan / Đơn vị đề xuất & Người liên hệ</h6>
+                        <div class="row">
+                            <div class="col-md-7 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.organizer_name.label }} *</label>
+                                {{ form.organizer_name }}
+                                {% if form.organizer_name.errors %}<div class="text-danger small">{{ form.organizer_name.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-5 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.unit_type.label }} *</label>
+                                {{ form.unit_type }}
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.contact_person.label }} *</label>
+                                {{ form.contact_person }}
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.contact_phone.label }} *</label>
+                                {{ form.contact_phone }}
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.contact_email.label }} *</label>
+                                {{ form.contact_email }}
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+                        <h6 class="font-weight-bold text-primary mb-3"><i class="fas fa-calendar-check mr-1"></i>2. Thông tin Sự kiện, Địa điểm & Khung giờ (Tự động kiểm tra chống trùng giờ)</h6>
+                        <div class="row">
+                            <div class="col-md-12 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.event_name.label }} *</label>
+                                {{ form.event_name }}
+                                {% if form.event_name.errors %}<div class="text-danger small">{{ form.event_name.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.category.label }} *</label>
+                                {{ form.category }}
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.job_category.label }}</label>
+                                {{ form.job_category }}
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.venue.label }} *</label>
+                                {{ form.venue }}
+                                {% if form.venue.errors %}<div class="text-danger small font-weight-bold mt-1">{{ form.venue.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-3 col-6 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.start_date.label }} *</label>
+                                {{ form.start_date }}
+                            </div>
+                            <div class="col-md-3 col-6 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.end_date.label }} *</label>
+                                {{ form.end_date }}
+                                {% if form.end_date.errors %}<div class="text-danger small">{{ form.end_date.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-3 col-6 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.start_time.label }} *</label>
+                                {{ form.start_time }}
+                            </div>
+                            <div class="col-md-3 col-6 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.end_time.label }} *</label>
+                                {{ form.end_time }}
+                                {% if form.end_time.errors %}<div class="text-danger small">{{ form.end_time.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+                        <h6 class="font-weight-bold text-primary mb-3"><i class="fas fa-coins mr-1"></i>3. Quy mô Người tham dự & Dự toán Chi phí</h6>
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.expected_attendees.label }} *</label>
+                                {{ form.expected_attendees }}
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.ticket_price.label }}</label>
+                                {{ form.ticket_price }}
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.estimated_fee.label }}</label>
+                                {{ form.estimated_fee }}
+                                <small id="feePreviewText" class="text-success font-weight-bold d-block mt-1"></small>
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.speaker_info.label }}</label>
+                                {{ form.speaker_info }}
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <label class="font-weight-bold" style="font-size:12.5px;">{{ form.description.label }} *</label>
+                                {{ form.description }}
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <a href="{% url 'organizer-directory' %}" class="btn btn-outline-secondary" style="border-radius:10px;">
+                                <i class="fas fa-arrow-left mr-1"></i>Xem Danh bạ & Biểu phí
+                            </a>
+                            <button type="submit" class="btn btn-primary font-weight-bold px-4 py-2 shadow" style="border-radius:12px;">
+                                <i class="fas fa-paper-plane mr-2"></i>Gửi Hồ Sơ Tới Người Quản Lý
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-3" style="border-radius:16px;">
+                <div class="card-body p-4">
+                    <h6 style="font-weight:800; color:#1e293b;"><i class="fas fa-user-shield text-primary mr-2"></i>Liên hệ Trực tiếp Người Quản Lý</h6>
+                    <p class="text-muted" style="font-size:13px;">Ban Quản lý Sự kiện phụ trách tiếp nhận hồ sơ, điều phối hội trường và xác nhận chi phí tổ chức:</p>
+                    <div class="p-3 mb-2" style="background:#f8fafc; border-radius:12px; border:1px solid #e2e8f0; font-size:13px;">
+                        <div style="font-weight:800; color:#1e293b;">Văn phòng Quản lý Sự kiện & Hợp tác</div>
+                        <div class="mt-1"><i class="fas fa-phone-alt text-success mr-2"></i>0236 3880 888 – 0332 966 524</div>
+                        <div class="mt-1"><i class="fas fa-envelope text-danger mr-2"></i>cntt@dau.edu.vn</div>
+                        <div class="mt-1"><i class="fas fa-map-marker-alt text-primary mr-2"></i>566 Núi Thành, Hải Châu, Đà Nẵng</div>
+                    </div>
+                    <hr>
+                    <h6 style="font-weight:800; color:#1e293b; font-size:13.5px;"><i class="fas fa-clock text-warning mr-1"></i>Quy tắc Đặt Địa điểm & Khung giờ</h6>
+                    <ul class="pl-3 mb-0 text-muted" style="font-size:12.5px; line-height:1.7;">
+                        <li>Không được đặt trùng <strong>cùng 1 địa điểm và giao nhau khung giờ</strong> trong cùng ngày.</li>
+                        <li>Nếu cùng địa điểm nhưng <strong>khác khung giờ</strong> (VD: Ca sáng <code>08:00 - 11:00</code> và Ca chiều <code>13:30 - 17:00</code>), hệ thống cho phép đăng ký bình thường.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var unitEl = document.getElementById('id_unit_type');
+    var capEl = document.getElementById('id_expected_attendees');
+    var previewEl = document.getElementById('feePreviewText');
+    function updateEstimate() {
+        if (!unitEl || !capEl || !previewEl) return;
+        var u = unitEl.value;
+        var cap = parseInt(capEl.value || '0', 10);
+        var fee = 0;
+        if (u === 'faculty' || u === 'club') {
+            fee = cap > 300 ? 1000000 : 0;
+        } else {
+            fee = cap <= 100 ? 2000000 : (cap <= 300 ? 4000000 : 7000000);
+        }
+        previewEl.textContent = fee === 0 ? 'Dự toán chuẩn: 0 đ (Hỗ trợ đơn vị nội bộ)' : 'Dự toán chuẩn: ' + fee.toLocaleString('vi-VN') + ' đ / buổi';
+    }
+    if (unitEl) unitEl.addEventListener('change', updateEstimate);
+    if (capEl) capEl.addEventListener('input', updateEstimate);
+    updateEstimate();
+});
+</script>
+{% endblock content %}
+

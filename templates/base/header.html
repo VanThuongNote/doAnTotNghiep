@@ -6,6 +6,8 @@
 <link rel="stylesheet" href="{% static 'plugins/overlayScrollbars/css/OverlayScrollbars.min.css' %}">
 <!-- Theme style -->
 <link rel="stylesheet" href="{% static 'css/adminlte.min.css' %}">
+<!-- Design System -->
+<link rel="stylesheet" href="{% static 'css/premium.css' %}">
 
 <!-- Google Fonts: Inter + Nunito (ho tro tieng Viet) -->
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800&family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -48,8 +50,27 @@
     .main-sidebar {
         background: linear-gradient(160deg, var(--dark) 0%, var(--dark-2) 50%, #1a1f3a 100%) !important;
         border-right: 1px solid var(--border);
-        width: var(--sidebar-width) !important;
         box-shadow: 4px 0 24px rgba(0,0,0,0.3) !important;
+    }
+
+    body:not(.sidebar-collapse) .main-sidebar {
+        width: var(--sidebar-width) !important;
+    }
+
+    @media (min-width: 768px) {
+        body:not(.sidebar-collapse) .content-wrapper,
+        body:not(.sidebar-collapse) .main-footer,
+        body:not(.sidebar-collapse) .main-header {
+            margin-left: var(--sidebar-width) !important;
+        }
+        body.sidebar-collapse .main-sidebar {
+            margin-left: calc(-1 * var(--sidebar-width)) !important;
+        }
+        body.sidebar-collapse .content-wrapper,
+        body.sidebar-collapse .main-footer,
+        body.sidebar-collapse .main-header {
+            margin-left: 0 !important;
+        }
     }
 
     .brand-link {
@@ -441,11 +462,27 @@
     .form-control {
         border-radius: 8px !important;
         border: 1.5px solid #e2e8f0 !important;
-        padding: 9px 14px !important;
+        padding: 8px 14px !important;
         font-size: 13.5px !important;
         transition: var(--transition) !important;
         background: #fafafa !important;
         color: #1e293b !important;
+    }
+
+    select.form-control {
+        height: auto !important;
+        min-height: 40px !important;
+        padding: 7px 30px 7px 12px !important;
+        line-height: 1.45 !important;
+    }
+
+    select.form-control.form-control-sm,
+    .form-control-sm {
+        height: auto !important;
+        min-height: 36px !important;
+        padding: 6px 28px 6px 12px !important;
+        font-size: 13px !important;
+        line-height: 1.4 !important;
     }
 
     .form-control:focus {
@@ -584,5 +621,46 @@
         font-size: 13px;
         font-weight: 600;
         color: #374151;
+    }
+
+    /* === NOTIFICATION BADGE === */
+    .notif-badge {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 18px;
+        height: 18px;
+        background: linear-gradient(135deg, #ef4444, #f97316);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 4px;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 6px rgba(239,68,68,0.4);
+        animation: notifPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes notifPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+    }
+
+    /* Notification dropdown items */
+    .notif-dropdown-menu .notif-item {
+        transition: background 0.2s !important;
+        border-radius: 0 !important;
+        padding: 14px 18px !important;
+    }
+
+    .notif-dropdown-menu .notif-item:hover {
+        background: #f8fafc !important;
+    }
+
+    .notif-dropdown-menu .dropdown-item {
+        white-space: normal !important;
     }
 </style>

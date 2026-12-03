@@ -215,6 +215,7 @@
 
             <form action="" method="post" id="login-form">
                 {% csrf_token %}
+                {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
                 <div class="form-group">
                     <label for="id_username">Tên đăng nhập</label>
                     <div class="input-group">
@@ -256,9 +257,14 @@
             <div class="divider-text mt-3">HOẶC</div>
 
             <div class="text-center">
-                <a href="{% url 'register' %}" class="login-footer-links">
+                <a href="{% url 'register' %}{% if next_url %}?next={{ next_url }}{% endif %}" class="login-footer-links">
                     <i class="fas fa-user-plus mr-1"></i>Đăng ký tài khoản mới
                 </a>
+                <div class="mt-2">
+                    <a href="{% url 'dashboard' %}" class="login-footer-links" style="color:#a5b4fc;">
+                        <i class="fas fa-arrow-left mr-1"></i>Xem trước các Sự kiện trên Trang chính (Không cần đăng nhập)
+                    </a>
+                </div>
             </div>
         </div>
 

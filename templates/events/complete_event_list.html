@@ -3,34 +3,6 @@
 {% block title %}Danh sách sự kiện hoàn thành | Quản lý Sự kiện{% endblock title %}
 {% block breadcrumb %}Sự kiện hoàn thành{% endblock breadcrumb %}
 
-{% block extrahead %}
-<style>
-.premium-card {
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-    border: none;
-    overflow: hidden;
-}
-.premium-card .card-header {
-    background: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%);
-    border: none;
-    padding: 22px 28px;
-}
-.completed-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: #ede9fe;
-    color: #6d28d9;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 700;
-}
-</style>
-{% endblock %}
-
 {% block content %}
 <div class="premium-card">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -39,13 +11,17 @@
                 <i class="fas fa-check-double" style="color:#fff;font-size:18px;"></i>
             </div>
             <div>
-                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">Danh sách sự kiện đã hoàn thành</h5>
+                <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">
+                    {% if user.is_staff or user.is_superuser %}Danh sách sự kiện đã hoàn thành{% else %}Sự kiện đã kết thúc{% endif %}
+                </h5>
                 <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ events|length }} sự kiện</div>
             </div>
         </div>
+        {% if user.is_staff or user.is_superuser %}
         <a href="{% url 'event-create' %}" class="btn btn-light btn-sm font-weight-bold" style="border-radius:10px;">
             <i class="fas fa-plus mr-1"></i>Tạo sự kiện mới
         </a>
+        {% endif %}
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
