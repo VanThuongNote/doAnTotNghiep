@@ -282,7 +282,13 @@ class Event(models.Model):
         if not self.location:
             return (default_lat, default_lng)
         try:
-            parts = [float(p.strip()) for p in str(self.location).split(',')]
+            # LocationField (mapbox) trả về tuple (lat, lng) khi đọc từ CSDL; chuỗi nhập tay có thể
+            # có dạng "lng,lat", "lat, lng" hoặc "(lat, lng)" (copy từ Google Maps) -> chuẩn hóa hết.
+            if isinstance(self.location, (tuple, list)):
+                raw_parts = list(self.location)
+            else:
+                raw_parts = str(self.location).strip().strip('()[]').split(',')
+            parts = [float(str(p).strip()) for p in raw_parts]
             if len(parts) == 2:
                 a, b = parts[0], parts[1]
                 if -90 <= a <= 90 and -180 <= b <= 180:
