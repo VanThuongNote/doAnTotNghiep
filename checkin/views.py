@@ -759,6 +759,7 @@ def checkin_view(request):
                         messages.error(request, err_msg)
                         return redirect(f"{request.path}?event_id={target_member.event.id}")
 
+                verified_dist_m = None
                 lat_in = request.POST.get('lat')
                 lng_in = request.POST.get('lng')
                 if lat_in and lng_in:
@@ -775,6 +776,7 @@ def checkin_view(request):
                                 return JsonResponse({'status': 'error', 'message': err_msg, 'reason': 'geofence', 'distance_m': dist_m}, status=400)
                             messages.error(request, err_msg)
                             return redirect(f"{request.path}?event_id={target_member.event.id}")
+                        verified_dist_m = dist_m
                     except (TypeError, ValueError):
                         pass
 
@@ -786,11 +788,12 @@ def checkin_view(request):
                     points_delta = _award_or_revoke_event_points(target_member, request.user, revoke=False)
                     from events.notifications import create_notification
                     pts_note = f" Bạn nhận được +{points_delta} điểm thưởng!" if points_delta > 0 else ""
+                    gps_note = f" (GPS Haversine: {verified_dist_m:.1f}m ≤ 200m)" if verified_dist_m is not None else ""
                     create_notification(
                         user=target_member.user,
                         title=f"Điểm danh thành công: {target_member.event.name}",
                         message=(
-                            f"Bạn đã điểm danh sự kiện \"{target_member.event.name}\" thành công. "
+                            f"Bạn đã điểm danh sự kiện \"{target_member.event.name}\" thành công{gps_note}. "
                             f"Mã vé: {target_member.ticket_code}.{pts_note}"
                         ),
                         notif_type='checkin',
@@ -798,11 +801,18 @@ def checkin_view(request):
                         link=f'/events/certificate/{target_member.pk}/',
                     )
                 pts_str = f" (+{points_delta} điểm thưởng)" if points_delta > 0 else ""
-                ok_msg = (
-                    f"✅ Điểm danh thành công! "
-                    f"{target_member.user.get_full_name() or target_member.user.username} - "
-                    f"Vé #{target_member.ticket_code}{pts_str}"
-                )
+                member_name = target_member.user.get_full_name() or target_member.user.username
+                if verified_dist_m is not None:
+                    ok_msg = (
+                        f"✅ Điểm danh GPS chống gian lận thành công! "
+                        f"Khoảng cách xác thực Haversine: {verified_dist_m:.1f}m (≤ 200m) • "
+                        f"{member_name} - Vé #{target_member.ticket_code}{pts_str}"
+                    )
+                else:
+                    ok_msg = (
+                        f"✅ Điểm danh thành công! "
+                        f"{member_name} - Vé #{target_member.ticket_code}{pts_str}"
+                    )
                 if not is_ajax:
                     messages.success(request, ok_msg)
 
