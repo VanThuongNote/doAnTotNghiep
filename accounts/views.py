@@ -34,7 +34,7 @@ def login_page(request):
                 return redirect('dashboard')
             else:
                 messages.error(request, 'Tên đăng nhập hoặc mật khẩu không chính xác!')
-    return render(request, 'login.html', {'form': forms, 'next_url': next_url})
+    return render(request, 'accounts/login.html', {'form': forms, 'next_url': next_url})
 
 
 def logut_page(request):
@@ -62,7 +62,7 @@ def register_page(request):
             if next_url:
                 return redirect(f"/login/?next={next_url}")
             return redirect('login')
-    return render(request, 'register.html', {'form': form, 'next_url': next_url})
+    return render(request, 'accounts/register.html', {'form': form, 'next_url': next_url})
 
 
 def _send_otp_email_async(user_email: str, username: str, otp_code: str):
@@ -146,7 +146,7 @@ def forgot_password_page(request):
                         request,
                         f"Mã xác thực OTP 6 chữ số đã được gửi tới email {target_email}. Vui lòng kiểm tra hộp thư!"
                     )
-                return render(request, 'forgot_password.html', {
+                return render(request, 'accounts/forgot_password.html', {
                     'form': ResetPasswordForm(initial={'username': user.username, 'email': target_email}),
                     'step': 'verify_otp',
                     'username_val': user.username,
@@ -169,7 +169,7 @@ def forgot_password_page(request):
             )
             if not user:
                 messages.error(request, 'Thông tin tài khoản không hợp lệ!')
-                return render(request, 'forgot_password.html', {'form': form, 'step': 'request_otp'})
+                return render(request, 'accounts/forgot_password.html', {'form': form, 'step': 'request_otp'})
 
             otp_record = PasswordResetOTP.objects.filter(
                 user=user, otp_code=otp_input, is_used=False
@@ -177,7 +177,7 @@ def forgot_password_page(request):
 
             if not otp_record or not otp_record.is_valid():
                 messages.error(request, 'Mã OTP không chính xác hoặc đã hết hạn (10 phút)!')
-                return render(request, 'forgot_password.html', {
+                return render(request, 'accounts/forgot_password.html', {
                     'form': form,
                     'step': 'verify_otp',
                     'username_val': user.username,
@@ -187,7 +187,7 @@ def forgot_password_page(request):
 
             if len(new_pw) < 6:
                 messages.error(request, 'Mật khẩu mới phải có ít nhất 6 ký tự!')
-                return render(request, 'forgot_password.html', {
+                return render(request, 'accounts/forgot_password.html', {
                     'form': form,
                     'step': 'verify_otp',
                     'username_val': user.username,
@@ -197,7 +197,7 @@ def forgot_password_page(request):
 
             if new_pw != confirm_pw:
                 messages.error(request, 'Mật khẩu xác nhận không khớp!')
-                return render(request, 'forgot_password.html', {
+                return render(request, 'accounts/forgot_password.html', {
                     'form': form,
                     'step': 'verify_otp',
                     'username_val': user.username,
@@ -212,7 +212,7 @@ def forgot_password_page(request):
             messages.success(request, '🎉 Đặt lại mật khẩu thành công! Hãy đăng nhập với mật khẩu mới.')
             return redirect('login')
 
-    return render(request, 'forgot_password.html', {'form': form, 'step': 'request_otp'})
+    return render(request, 'accounts/forgot_password.html', {'form': form, 'step': 'request_otp'})
 
 
 @login_required(login_url='login')
@@ -250,7 +250,7 @@ def profile_page(request):
         'completed_count': completed_count,
         'points': points,
     }
-    return render(request, 'profile.html', context)
+    return render(request, 'accounts/profile.html', context)
 
 
 @login_required(login_url='login')
@@ -288,5 +288,5 @@ def settings_page(request):
             messages.success(request, 'Đã lưu cài đặt thông báo!')
             return redirect('settings')
 
-    return render(request, 'settings.html', {'notif_setting': notif_setting})
+    return render(request, 'accounts/settings.html', {'notif_setting': notif_setting})
 

@@ -39,41 +39,7 @@ from .forms import (
     EventCreateMultiForm,
     EventFeedbackForm,
 )
-from categories.views import (
-    AdminRequiredMixin,
-    admin_required,
-    EventCategoryListView,
-    EventCategoryCreateView,
-    EventCategoryUpdateView,
-    EventCategoryDeleteView,
-    search_event_category,
-)
-from checkin.views import (
-    _promote_next_from_waitlist,
-    join_event_direct,
-    cancel_event_registration,
-    AddEventMemberCreateView,
-    JoinEventListView,
-    RemoveEventMemberDeleteView,
-    EventUserWishListView,
-    AddEventUserWishListCreateView,
-    RemoveEventUserWishDeleteView,
-    toggle_event_wishlist,
-    _resolve_member_from_code,
-    _compute_checkin_stats,
-    event_ticket,
-    event_certificate,
-    my_tickets,
-    self_checkin_gps,
-    checkin_view,
-    AbsenseUserList,
-    CompleteEventUserList,
-)
-from rewards.views import (
-    _award_or_revoke_event_points,
-    CreateUserMark,
-    UserMarkList,
-)
+from categories.views import AdminRequiredMixin
 
 
 def _build_google_calendar_url(event: Event) -> str:

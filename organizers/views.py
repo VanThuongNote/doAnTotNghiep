@@ -40,7 +40,7 @@ def organizer_directory_view(request):
     organizers = EventOrganizer.objects.annotate(total_events=Count('events')).order_by('name')
     managers = User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)).order_by('id')[:5]
 
-    return render(request, 'events/organizer_directory.html', {
+    return render(request, 'organizers/organizer_directory.html', {
         'organizers': organizers,
         'managers': managers,
         'form': form,
@@ -98,7 +98,7 @@ def submit_event_proposal(request):
         return redirect('my-event-proposals')
 
     managers = User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)).order_by('id')[:4]
-    return render(request, 'events/proposal_submit.html', {
+    return render(request, 'organizers/proposal_submit.html', {
         'form': form,
         'managers': managers,
     })
@@ -110,7 +110,7 @@ def my_event_proposals(request):
     proposals = EventProposal.objects.filter(requested_by=request.user).select_related(
         'category', 'approved_event'
     ).order_by('-created_at')
-    return render(request, 'events/my_proposals.html', {'proposals': proposals})
+    return render(request, 'organizers/my_proposals.html', {'proposals': proposals})
 
 
 @admin_required
@@ -309,5 +309,5 @@ def manage_event_proposals(request):
         'approved_count': EventProposal.objects.filter(status='approved').count(),
         'rejected_count': EventProposal.objects.filter(status='rejected').count(),
     }
-    return render(request, 'events/manage_proposals.html', context)
+    return render(request, 'organizers/manage_proposals.html', context)
 

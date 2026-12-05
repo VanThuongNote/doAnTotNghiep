@@ -46,7 +46,7 @@ def admin_required(view_func):
 class EventCategoryListView(ListView):
     """Cho phép khách vãng lai xem danh mục sự kiện mà không cần đăng nhập."""
     model = EventCategory
-    template_name = 'events/event_category.html'
+    template_name = 'categories/event_category.html'
     context_object_name = 'event_category'
     paginate_by = 12
 
@@ -55,7 +55,7 @@ class EventCategoryCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView
     login_url = 'login'
     model = EventCategory
     form_class = EventCategoryForm
-    template_name = 'events/create_event_category.html'
+    template_name = 'categories/create_event_category.html'
 
     def form_valid(self, form):
         form.instance.created_user = self.request.user
@@ -68,7 +68,7 @@ class EventCategoryUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView
     login_url = 'login'
     model = EventCategory
     form_class = EventCategoryForm
-    template_name = 'events/edit_event_category.html'
+    template_name = 'categories/edit_event_category.html'
 
     def form_valid(self, form):
         form.instance.updated_user = self.request.user
@@ -79,7 +79,7 @@ class EventCategoryUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView
 class EventCategoryDeleteView(LoginRequiredMixin, AdminRequiredMixin, DeleteView):
     login_url = 'login'
     model = EventCategory
-    template_name = 'events/event_category_delete.html'
+    template_name = 'categories/event_category_delete.html'
     success_url = reverse_lazy('event-category-list')
 
 
@@ -87,6 +87,6 @@ def search_event_category(request):
     data = (request.POST.get('search') or request.GET.get('search') or '').strip()
     if data:
         event_category = EventCategory.objects.filter(name__icontains=data)
-        return render(request, 'events/event_category.html', {'event_category': event_category})
+        return render(request, 'categories/event_category.html', {'event_category': event_category})
     return redirect('event-category-list')
 

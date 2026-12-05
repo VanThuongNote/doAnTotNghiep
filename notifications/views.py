@@ -13,7 +13,7 @@ from .models import Notification
 def all_notifications(request):
     """Trang xem tất cả thông báo của user."""
     notifications = Notification.objects.filter(user=request.user).select_related('event')[:100]
-    return render(request, 'notifications.html', {'notifications': notifications})
+    return render(request, 'notifications/notifications.html', {'notifications': notifications})
 
 
 @login_required(login_url='login')

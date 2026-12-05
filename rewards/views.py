@@ -50,7 +50,7 @@ class CreateUserMark(LoginRequiredMixin, AdminRequiredMixin, CreateView):
     login_url = 'login'
     model = UserCoin
     form_class = UserCoinForm
-    template_name = 'events/create_user_mark.html'
+    template_name = 'rewards/create_user_mark.html'
 
     def form_valid(self, form):
         target_user = form.cleaned_data['user']
@@ -86,7 +86,7 @@ class CreateUserMark(LoginRequiredMixin, AdminRequiredMixin, CreateView):
 class UserMarkList(LoginRequiredMixin, ListView):
     login_url = 'login'
     model = UserCoin
-    template_name = 'events/user_mark_list.html'
+    template_name = 'rewards/user_mark_list.html'
     context_object_name = 'usermark'
 
     def get_queryset(self):

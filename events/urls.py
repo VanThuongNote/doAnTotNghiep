@@ -1,4 +1,4 @@
-from django.urls import path, include
+from django.urls import path
 
 from .views import (
     EventCreateView,
@@ -16,13 +16,6 @@ from .views import (
 )
 
 urlpatterns = [
-    # Liên kết URL từ các thư mục chức năng riêng biệt
-    path('', include('categories.urls')),
-    path('', include('organizers.urls')),
-    path('', include('checkin.urls')),
-    path('', include('rewards.urls')),
-
-    # URL của phân hệ Quản lý Sự kiện (events)
     path('event-create/', EventCreateView.as_view(), name='event-create'),
     path('event-list/', EventListView.as_view(), name='event-list'),
     path('calendar/', event_calendar_view, name='event-calendar'),

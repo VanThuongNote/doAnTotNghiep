@@ -8,9 +8,6 @@ from .models import (
     EventAgenda,
     EventFeedback,
 )
-from categories.forms import EventCategoryForm
-from checkin.forms import EventMemberForm, EventUserWishListForm
-from rewards.forms import UserCoinForm
 
 
 class EventForm(forms.ModelForm):

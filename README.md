@@ -168,51 +168,51 @@ DATN/
 │   ├── views.py                       # Trang chính Công khai (/) + Dashboard điều hành theo quyền
 │   └── forms.py                       # Re-export các biểu mẫu dùng chung
 ├── events/                            # Phân hệ lõi Sự kiện & Tiện ích chung (app_label='events')
-│   ├── management/commands/
-│   │   ├── seed_it_events.py          # Sinh dữ liệu mẫu danh mục, sự kiện CNTT/AI & tài khoản user1..user4
-│   │   └── seed_organizer_large_demo.py # Sinh 3 sự kiện đơn vị tổ chức + 1 đề xuất chờ duyệt + 250 SV mẫu
-│   ├── migrations/                    # Lịch sử khởi tạo và nâng cấp bảng CSDL (0001 -> 0008)
+│   ├── migrations/                    # Lịch sử khởi tạo và nâng cấp bảng CSDL (0001 -> 0009)
 │   ├── models.py                      # Định nghĩa Event, EventImage, EventAgenda, EventFeedback (& re-export 16 Models)
 │   ├── views.py                       # Tạo/Sửa/Xóa sự kiện, Chi tiết, Tìm kiếm, Lịch & Bản đồ, Xuất Excel/.ics
 │   ├── forms.py                       # EventForm (kiểm tra trùng Địa điểm + Khung giờ, phí vé/phí tổ chức)
 │   ├── qr_utils.py                    # Bộ sinh mã QR Offline (Base64 PNG) không cần API ngoài
+│   ├── banner_utils.py                # Bộ sinh ảnh banner công nghệ cho sự kiện mới duyệt
 │   ├── notifications.py               # Hàm tạo & gửi thông báo In-app / Email
 │   ├── context_processors.py          # Đưa số thông báo chưa đọc vào toàn bộ giao diện
-│   ├── admin.py                       # Cấu hình trang quản trị Django Admin
-│   ├── urls.py                        # Định tuyến `/events/...` (kết nối thêm categories, organizers, checkin, rewards)
+│   ├── admin.py                       # Cấu hình Django Admin cho Event & kết nối admin các phân hệ
+│   ├── urls.py                        # Định tuyến riêng phân hệ Sự kiện (/events/event-create/, detail/, calendar/...)
 │   └── tests.py                       # Bộ kiểm thử tự động (Unit Tests)
 ├── organizers/                        # Phân hệ Cơ quan Tổ chức, Biểu phí & Duyệt Đề xuất
-│   ├── models.py                      # EventOrganizer (Đơn vị tổ chức), EventProposal (Yêu cầu mở sự kiện)
-│   ├── views.py                       # Danh bạ & Biểu phí, Gửi yêu cầu, Admin duyệt/từ chối & tự tạo Event
+│   ├── models.py / admin.py           # EventOrganizer, EventProposal + cấu hình Django Admin
+│   ├── views.py                       # Danh bạ & Biểu phí, Gửi yêu cầu, Admin duyệt/từ chối & xác nhận phí TC
 │   ├── forms.py                       # EventOrganizerForm, EventProposalForm (kiểm tra trùng lịch)
 │   └── urls.py                        # /events/organizers/, /events/proposals/...
-├── checkin/                           # Phân hệ Đăng ký Vé, Auto-Waitlist, QR Check-in & Chứng nhận
-│   ├── models.py                      # EventMember, EventUserWishList (kèm Index tối ưu truy vấn lớn)
-│   ├── views.py                       # Đăng ký khóa giao dịch atomic, Waitlist FIFO, Check-in QR phân trang/AJAX
-│   ├── forms.py                       # EventMemberForm, EventUserWishListForm
-│   └── urls.py                        # /events/join/, /events/checkin/, /events/join-event-list/, /events/ticket/...
+├── checkin/                           # Phân hệ Đăng ký Vé, Thanh toán QR, Auto-Waitlist & Check-in GPS
+│   ├── models.py / admin.py           # EventMember, EventUserWishList (kèm Index & trạng thái thanh toán)
+│   ├── helpers.py                     # Auto-Waitlist FIFO, giải mã vé, thống kê 1 truy vấn SQL
+│   ├── registration_views.py          # Đăng ký khóa giao dịch atomic, Hủy vé, Quản lý người tham dự
+│   ├── ticket_views.py                # Vé QR, Thanh toán Techcombank QR, Chứng nhận A4 SHA-256
+│   ├── qr_views.py                    # Cổng Quét QR Check-in phân trang/AJAX & Điểm danh GPS Haversine
+│   ├── wishlist_views.py              # Danh sách sự kiện yêu thích (Wishlist)
+│   ├── views.py / forms.py / urls.py  # Xuất views, biểu mẫu & định tuyến phân hệ checkin
 ├── categories/                        # Phân hệ Danh mục Sự kiện & Phân quyền Admin
-│   ├── models.py                      # EventCategory, JobCategory
-│   ├── views.py                       # AdminRequiredMixin, @admin_required & CRUD Danh mục
-│   ├── forms.py                       # EventCategoryForm
-│   └── urls.py                        # /events/category-list/, /events/create-category/, ...
+│   ├── models.py / admin.py           # EventCategory, JobCategory
+│   ├── views.py / forms.py / urls.py  # AdminRequiredMixin, @admin_required & CRUD Danh mục
 ├── rewards/                           # Phân hệ Điểm rèn luyện & Bảng vinh danh
-│   ├── models.py                      # UserCoin
-│   ├── views.py                       # Cộng/thu hồi điểm tự động, Hạng thành viên & Podium Top 3
-│   ├── forms.py                       # UserCoinForm
-│   └── urls.py                        # /events/user-mark/, /events/create-user-mark/
+│   ├── models.py / admin.py           # UserCoin
+│   ├── views.py / forms.py / urls.py  # Cộng/thu hồi điểm tự động, Hạng thành viên & Podium Top 3
 ├── accounts/                          # Phân hệ Tài khoản, Hồ sơ & Khôi phục mật khẩu OTP
-│   ├── models.py                      # UserProfile, PasswordResetOTP
-│   ├── views.py                       # Đăng nhập (?next=), Đăng ký, Quên mật khẩu OTP 6 số, Hồ sơ
-│   ├── forms.py                       # LoginForm, RegisterForm, UserUpdateForm, ProfileUpdateForm
-│   └── urls.py                        # /login/, /register/, /forgot-password/, /profile/, /settings/
+│   ├── models.py / admin.py           # UserProfile, PasswordResetOTP
+│   ├── views.py / forms.py / urls.py  # Đăng nhập (?next=), Đăng ký, Quên mật khẩu OTP 6 số, Hồ sơ
 ├── notifications/                     # Phân hệ Thông báo In-app & Cấu hình Email
-│   ├── models.py                      # Notification, NotificationSetting
-│   ├── views.py                       # Xem, đánh dấu đã đọc, xóa thông báo
-│   └── urls.py                        # /notifications/...
-├── templates/                         # Giao diện HTML5 / Django Templates / AdminLTE 3
+│   ├── models.py / admin.py           # Notification, NotificationSetting
+│   ├── views.py / urls.py             # Xem, đánh dấu đã đọc, xóa thông báo
+├── templates/                         # Giao diện HTML5 / Django Templates tách riêng theo từng phân hệ
 │   ├── base/                          # Khung giao diện chung (base, header, navbar, sidebar, footer, js)
-│   ├── events/                        # Giao diện sự kiện, Đơn vị tổ chức, Duyệt đề xuất, Vé QR, Check-in, Bản đồ
+│   ├── accounts/                      # login, register, forgot_password, profile, settings
+│   ├── categories/                    # Danh sách, tạo, sửa, xóa Danh mục
+│   ├── checkin/                       # Cổng Check-in QR, Vé điện tử QR, Chứng nhận A4, Wishlist
+│   ├── events/                        # Danh sách, Chi tiết, Tạo/Sửa/Xóa sự kiện, Lịch & Bản đồ
+│   ├── notifications/                 # Trung tâm thông báo
+│   ├── organizers/                    # Danh bạ đơn vị, Biểu phí, Gửi & Duyệt đề xuất tổ chức
+│   ├── rewards/                       # Bảng vinh danh & Điểm rèn luyện
 │   └── dashboard.html                 # Trang chính Công khai & Dashboard điều hành
 ├── docs/                              # Tài liệu mô tả các phân hệ (Authentication, Dashboard, Event, QR Check-in)
 ├── static/                            # Tài nguyên tĩnh (CSS, JavaScript, Fonts, Plugins)

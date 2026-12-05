@@ -10,6 +10,10 @@ urlpatterns = [
     path('', dashboard, name='dashboard'),
     path('', include('accounts.urls')),
     path('', include('notifications.urls')),
+    path('events/', include('categories.urls')),
+    path('events/', include('organizers.urls')),
+    path('events/', include('checkin.urls')),
+    path('events/', include('rewards.urls')),
     path('events/', include('events.urls')),
     path('ckeditor/', include('ckeditor_uploader.urls')),
 ]

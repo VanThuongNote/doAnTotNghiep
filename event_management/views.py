@@ -22,22 +22,6 @@ from events.models import (
     EventOrganizer,
 )
 
-from accounts.views import (
-    login_page,
-    logut_page,
-    register_page,
-    _send_otp_email_async,
-    forgot_password_page,
-    profile_page,
-    settings_page,
-)
-from notifications.views import (
-    all_notifications,
-    mark_notification_read,
-    mark_all_notifications_read,
-    delete_notification,
-)
-
 
 def dashboard(request):
     """
