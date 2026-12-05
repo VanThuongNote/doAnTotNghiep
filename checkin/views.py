@@ -478,11 +478,12 @@ def event_ticket(request, pk):
     payment_qr_base64 = ""
     if member.requires_payment:
         pay_payload = (
-            f"CHUYEN KHOAN LE PHI SU KIEN\n"
+            f"CHUYEN KHOAN TECHCOMBANK\n"
+            f"STK: 11111179797979\n"
+            f"Nguoi nhan: NGUYEN VAN THUONG\n"
             f"Ma ve: {member.ticket_code}\n"
             f"So tien: {member.event.ticket_price} VND\n"
-            f"Su kien: {member.event.name[:60]}\n"
-            f"Don vi thu: Khoa CNTT - DH Kien Truc Da Nang"
+            f"Su kien: {member.event.name[:60]}"
         )
         payment_qr_base64 = generate_qr_base64(pay_payload, box_size=7, border=2)
     is_window_open, window_msg = member.event.check_checkin_time_window()

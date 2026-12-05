@@ -267,17 +267,16 @@
                 <div style="background:#fffbeb; border:1.5px solid #fcd34d; border-radius:16px; padding:18px 20px;">
                     <div class="row align-items-center">
                         <div class="col-md-4 text-center mb-3 mb-md-0">
-                            {% if payment_qr_base64 %}
-                            <img src="{{ payment_qr_base64 }}" alt="QR Thanh toán" style="width:150px; height:150px; border-radius:12px; border:3px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,0.08);" />
-                            {% endif %}
-                            <div style="font-size:11px; color:#92400e; font-weight:700; margin-top:6px;">Quét mã QR thông tin nộp lệ phí</div>
+                            <img src="{% static 'img/techcombank_qr.jpg' %}" alt="QR Thanh toán Techcombank" style="width:160px; height:160px; object-fit:contain; background:#fff; border-radius:12px; border:3px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,0.08);" />
+                            <div style="font-size:11px; color:#92400e; font-weight:700; margin-top:6px;">Quét mã QR chuyển khoản Techcombank</div>
                         </div>
                         <div class="col-md-8">
                             <h6 style="font-weight:900; color:#92400e; margin-bottom:8px;">
                                 <i class="fas fa-credit-card mr-1"></i>Thanh toán Lệ phí Tham dự: {{ event.ticket_price_display }}
                             </h6>
                             <div style="font-size:13px; color:#78350f; line-height:1.7;">
-                                <div>• <strong>Ngân hàng / Tài khoản nhận:</strong> Vietcombank CN Đà Nẵng • STK: <code>0041000225122</code> (ĐH Kiến Trúc ĐN)</div>
+                                <div>• <strong>Ngân hàng:</strong> Techcombank • <strong>STK:</strong> <code>11111179797979</code></div>
+                                <div>• <strong>Người nhận:</strong> <strong>NGUYEN VAN THUONG</strong></div>
                                 <div>• <strong>Số tiền cần nộp:</strong> <strong class="text-danger">{{ event.ticket_price_display }}</strong></div>
                                 <div>• <strong>Nội dung chuyển khoản:</strong> <code>{{ ticket_code }}</code></div>
                                 <div>• <strong>Hoặc nộp trực tiếp:</strong> Tại bàn lễ tân trước giờ sự kiện để Quản lý mở khóa QR.</div>
