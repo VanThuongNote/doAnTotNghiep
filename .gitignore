@@ -61,13 +61,14 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
-# Local thesis document drafts & seed commands
+# Local thesis document drafts, docs & seed commands
 *.docx
 BAO_CAO_*.md
 *Bao_Cao*
 *BAO_CAO*
 SLIDE_*.md
 events/management/
+docs/
 
 # Flask stuff:
 instance/
