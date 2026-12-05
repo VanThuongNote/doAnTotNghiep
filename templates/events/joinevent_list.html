@@ -14,7 +14,7 @@
                 <h5 style="color:#fff;font-weight:800;margin:0;font-size:17px;">
                     {% if user.is_staff or user.is_superuser %}Danh sách đăng ký tham gia{% else %}Sự kiện tôi đã đăng ký{% endif %}
                 </h5>
-                <div style="font-size:12px;color:rgba(255,255,255,0.75);">{{ eventmember|length }} lượt đăng ký</div>
+                <div style="font-size:12px;color:rgba(255,255,255,0.75);">{% if paginator %}{{ paginator.count }}{% else %}{{ total_count|default:eventmember|length }}{% endif %} lượt đăng ký</div>
             </div>
         </div>
         <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
@@ -43,6 +43,7 @@
                 <span class="badge badge-primary px-3 py-2" style="font-size:12.5px;">Tổng đăng ký: {{ total_count|default:0 }}</span>
                 <span class="badge badge-success px-3 py-2" style="font-size:12.5px;">Đã điểm danh: {{ attended_count|default:0 }}</span>
                 <span class="badge badge-warning px-3 py-2 text-dark" style="font-size:12.5px;">Chờ điểm danh: {{ waiting_count|default:0 }}</span>
+                <span class="badge px-3 py-2" style="font-size:12.5px;background:#e0e7ff;color:#3730a3;">Danh sách chờ: {{ waitlist_count|default:0 }}</span>
                 <span class="badge badge-danger px-3 py-2" style="font-size:12.5px;">Vắng mặt: {{ absent_count|default:0 }}</span>
             </div>
             {% if user.is_staff or user.is_superuser %}

@@ -264,7 +264,7 @@
                             <tbody>
                                 {% for m in event_members %}
                                 <tr id="member-row-{{ m.id }}">
-                                    <td style="padding-left:20px; font-weight:700; color:#94a3b8;">{{ forloop.counter }}</td>
+                                    <td style="padding-left:20px; font-weight:700; color:#94a3b8;">{% if page_obj %}{{ page_obj.start_index|add:forloop.counter0 }}{% else %}{{ forloop.counter }}{% endif %}</td>
                                     <td>
                                         <a href="{% url 'event-ticket' m.id %}" target="_blank" style="font-family:monospace; font-weight:800; color:#4f46e5;">
                                             #{{ m.ticket_code }}
@@ -276,10 +276,12 @@
                                     </td>
                                     <td style="font-size:13px; color:#475569;">{{ m.event.name|truncatechars:25 }}</td>
                                     <td id="member-status-{{ m.id }}">
-                                        {% if m.attend_status == 'attending' or m.attend_status == 'completed' %}
+                                        {% if m.attend_status == 'attending' or m.attend_status == 'completed' or m.attend_status == 'present' %}
                                         <span class="status-badge badge-attending"><i class="fas fa-check-circle mr-1"></i>Đã điểm danh</span>
                                         {% elif m.attend_status == 'absent' %}
                                         <span class="status-badge badge-absent"><i class="fas fa-times-circle mr-1"></i>Vắng mặt</span>
+                                        {% elif m.attend_status == 'waitlist' %}
+                                        <span class="status-badge" style="background:#e0e7ff; color:#3730a3;"><i class="fas fa-user-clock mr-1"></i>Danh sách chờ</span>
                                         {% else %}
                                         <span class="status-badge badge-waiting"><i class="fas fa-clock mr-1"></i>Chờ điểm danh</span>
                                         {% endif %}
