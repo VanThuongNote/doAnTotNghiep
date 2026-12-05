@@ -495,3 +495,81 @@ class EventManagementAllPhasesTests(TestCase):
         self.assertEqual(search_res.status_code, 200)
         self.assertEqual(search_res.context['filtered_count'], 1)
 
+    def test_paid_event_payment_verification_and_checkin_guard(self):
+        """Kiểm tra luồng thu phí vé (Chờ thanh toán -> Báo chuyển khoản -> Admin xác nhận -> Mở khóa QR & Thống kê doanh thu)."""
+        paid_ev = Event.objects.create(
+            category=self.cat,
+            name='Workshop Thu Phí Cloud 2026',
+            uid=4001,
+            description='<p>Sự kiện có thu phí</p>',
+            job_category=self.job_cat,
+            scheduled_status='scheduled',
+            venue='Phòng Lab 302',
+            start_date=date.today() + timedelta(days=5),
+            end_date=date.today() + timedelta(days=5),
+            maximum_attende=50,
+            ticket_price=50000,
+            organization_fee=2000000,
+            points=20,
+            created_user=self.admin,
+            updated_user=self.admin,
+            status='active',
+        )
+
+        # 1. Sinh viên đăng ký sự kiện thu phí -> tạo vé ở trạng thái 'unpaid'
+        self.client.login(username='sv_thuong', password='password123')
+        res_join = self.client.get(reverse('join-event', args=[paid_ev.pk]))
+        self.assertEqual(res_join.status_code, 302)
+        mem = EventMember.objects.get(event=paid_ev, user=self.user1)
+        self.assertEqual(mem.payment_status, 'unpaid')
+        self.assertTrue(mem.requires_payment)
+
+        # Trang vé hiển thị khung thanh toán & mã QR thanh toán
+        t_res = self.client.get(reverse('event-ticket', args=[mem.pk]))
+        self.assertEqual(t_res.status_code, 200)
+        self.assertContains(t_res, '50.000 đ')
+        self.assertContains(t_res, 'TẠM KHÓA QR')
+
+        # 2. Sinh viên bấm 'Tôi đã chuyển khoản' -> chuyển sang 'pending_confirm'
+        self.client.post(reverse('ticket-payment-action', args=[mem.pk]), {'action': 'mark_transferred'})
+        mem.refresh_from_db()
+        self.assertEqual(mem.payment_status, 'pending_confirm')
+
+        # 3. Nếu chưa được Admin xác nhận thu phí, quét QR Check-in phải bị chặn
+        self.client.login(username='admin_test', password='password123')
+        blocked_res = self.client.post(
+            reverse('event-checkin'),
+            {'action': 'checkin', 'ticket_code': mem.ticket_code},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(blocked_res.status_code, 400)
+        self.assertEqual(blocked_res.json().get('reason'), 'unpaid')
+
+        # 4. Admin xác nhận đã thu phí -> payment_status='paid', paid_amount=50000 -> cho phép quét QR thành công
+        pay_res = self.client.post(
+            reverse('event-checkin'),
+            {'action': 'confirm_payment', 'member_id': mem.id},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(pay_res.status_code, 200)
+        mem.refresh_from_db()
+        self.assertEqual(mem.payment_status, 'paid')
+        self.assertEqual(mem.paid_amount, 50000)
+
+        ok_res = self.client.post(
+            reverse('event-checkin'),
+            {'action': 'checkin', 'ticket_code': mem.ticket_code},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(ok_res.status_code, 200)
+        mem.refresh_from_db()
+        self.assertEqual(mem.attend_status, 'attending')
+
+        # 5. Kiểm tra Dashboard Admin hiển thị đúng doanh thu thu được & xuất Excel có cột Thanh toán
+        dash = self.client.get(reverse('dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, '50.000')
+        xl = self.client.get(reverse('export-event-members-excel') + f'?event_id={paid_ev.id}')
+        self.assertEqual(xl.status_code, 200)
+
+

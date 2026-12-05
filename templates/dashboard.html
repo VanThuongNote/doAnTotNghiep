@@ -403,6 +403,28 @@
         </div>
     </div>
 
+    <div class="card border-0 shadow-sm mb-4" style="border-radius:16px; background:linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%); border:1px solid #d1fae5 !important;">
+        <div class="card-body py-3 px-4 d-flex justify-content-between align-items-center flex-wrap" style="gap:12px;">
+            <div>
+                <div style="font-size:11.5px; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.6px;">
+                    <i class="fas fa-coins mr-1"></i>Tổng hợp Tài chính & Lệ phí đã thu
+                </div>
+                <div style="font-size:22px; font-weight:900; color:#065f46; margin-top:2px;">
+                    {{ total_revenue_collected|default:0 }} VNĐ
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center" style="gap:16px; font-size:13px;">
+                <div><span class="text-muted">Thu vé tham dự:</span> <strong class="text-primary">{{ ticket_revenue_collected|default:0 }} đ</strong></div>
+                <div><span class="text-muted">Thu phí tổ chức ĐV:</span> <strong class="text-success">{{ organizer_fee_collected|default:0 }} đ</strong></div>
+                <div>
+                    <a href="{% url 'join-event-list' %}" class="badge badge-warning text-dark px-3 py-2" style="font-size:12px; border-radius:10px;">
+                        <i class="fas fa-clock mr-1"></i>{{ unpaid_tickets_count|default:0 }} vé chờ thu phí
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row mb-4">
         <div class="col-lg-8 mb-3 mb-lg-0">
             <div class="events-table-card h-100">

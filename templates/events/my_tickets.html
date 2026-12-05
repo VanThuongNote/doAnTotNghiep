@@ -79,6 +79,17 @@
                 <h6 style="font-weight:800;color:#1e293b;margin:4px 0 10px;line-height:1.4;">{{ ticket.event.name|truncatechars:80 }}</h6>
                 <div style="font-size:12.5px;color:#475569;"><i class="far fa-calendar-alt text-primary mr-2"></i>{{ ticket.event.start_date|date:"d/m/Y" }}</div>
                 <div style="font-size:12.5px;color:#475569;margin-top:4px;"><i class="fas fa-map-marker-alt text-danger mr-2"></i>{{ ticket.event.venue|truncatechars:40 }}</div>
+                <div style="font-size:12px;margin-top:6px;">
+                    {% if ticket.event.is_free %}
+                    <span class="badge badge-light border text-success">Miễn phí</span>
+                    {% elif ticket.payment_status == 'paid' %}
+                    <span class="badge badge-success">💳 Đã thanh toán {{ ticket.event.ticket_price_display }}</span>
+                    {% elif ticket.payment_status == 'pending_confirm' %}
+                    <span class="badge badge-info">⏳ Chờ xác nhận CK ({{ ticket.event.ticket_price_display }})</span>
+                    {% else %}
+                    <span class="badge badge-warning text-dark">💳 Chờ nộp {{ ticket.event.ticket_price_display }}</span>
+                    {% endif %}
+                </div>
             </div>
             <div class="pass-tear"></div>
             <div class="pass-stub">

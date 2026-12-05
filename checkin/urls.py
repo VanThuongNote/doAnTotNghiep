@@ -4,6 +4,7 @@ from .views import (
     cancel_event_registration,
     self_checkin_gps,
     event_ticket,
+    ticket_payment_action,
     event_certificate,
     my_tickets,
     checkin_view,
@@ -21,6 +22,7 @@ from .views import (
 urlpatterns = [
     path('join/<int:pk>/', join_event_direct, name='join-event'),
     path('ticket/<int:pk>/', event_ticket, name='event-ticket'),
+    path('ticket/<int:pk>/payment/', ticket_payment_action, name='ticket-payment-action'),
     path('ticket/<int:pk>/cancel/', cancel_event_registration, name='cancel-event-registration'),
     path('ticket/<int:pk>/self-checkin-gps/', self_checkin_gps, name='self-checkin-gps'),
     path('certificate/<int:pk>/', event_certificate, name='event-certificate'),

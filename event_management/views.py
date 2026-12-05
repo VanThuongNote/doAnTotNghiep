@@ -10,7 +10,7 @@ from datetime import date as _date
 import json
 from django.shortcuts import render
 from django.contrib.auth.models import User
-from django.db.models import Case, Count, IntegerField, Q, Value, When
+from django.db.models import Case, Count, IntegerField, Q, Sum, Value, When
 
 from events.models import (
     EventCategory,
@@ -118,10 +118,19 @@ def dashboard(request):
         att=Count('id', filter=Q(attend_status__in=['attending', 'completed', 'present'])),
         wait=Count('id', filter=Q(attend_status='waiting')),
         abs=Count('id', filter=Q(attend_status='absent')),
+        paid_rev=Sum('paid_amount', filter=Q(payment_status='paid')),
+        unpaid_cnt=Count('id', filter=Q(event__ticket_price__gt=0, payment_status__in=['unpaid', 'pending_confirm'])),
     )
     attended_cnt = agg_stats['att'] or 0
     waiting_cnt = agg_stats['wait'] or 0
     absent_cnt = agg_stats['abs'] or 0
+    ticket_revenue_collected = int(agg_stats['paid_rev'] or 0) if is_admin else 0
+    unpaid_tickets_count = int(agg_stats['unpaid_cnt'] or 0) if is_admin else 0
+    organizer_fee_collected = (
+        int(EventProposal.objects.filter(status='approved', fee_payment_status='paid').aggregate(s=Sum('estimated_fee'))['s'] or 0)
+        if is_admin else 0
+    )
+    total_revenue_collected = ticket_revenue_collected + organizer_fee_collected
 
     if is_auth:
         my_coin = UserCoin.objects.filter(user=request.user).first()
@@ -171,6 +180,10 @@ def dashboard(request):
         'waitlist_event_ids': waitlist_event_ids,
         'organizer_count': organizer_count,
         'pending_proposals_count': pending_proposals_count,
+        'ticket_revenue_collected': f"{ticket_revenue_collected:,}".replace(",", "."),
+        'organizer_fee_collected': f"{organizer_fee_collected:,}".replace(",", "."),
+        'total_revenue_collected': f"{total_revenue_collected:,}".replace(",", "."),
+        'unpaid_tickets_count': unpaid_tickets_count,
         'my_registered': my_registered,
         'my_points': my_points,
         'my_tier': my_tier,

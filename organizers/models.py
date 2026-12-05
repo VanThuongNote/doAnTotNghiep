@@ -96,6 +96,14 @@ class EventProposal(models.Model):
     status = models.CharField(
         max_length=15, choices=STATUS_CHOICES, default='pending', verbose_name='Trạng thái duyệt'
     )
+    FEE_PAYMENT_CHOICES = (
+        ('free', 'Nội bộ / Miễn phí'),
+        ('unpaid', 'Chưa nộp phí tổ chức'),
+        ('paid', 'Đã nộp phí tổ chức'),
+    )
+    fee_payment_status = models.CharField(
+        max_length=15, choices=FEE_PAYMENT_CHOICES, default='unpaid', verbose_name='Trạng thái nộp phí tổ chức'
+    )
     manager_note = models.TextField(blank=True, default='', verbose_name='Ghi chú / Phản hồi của Người quản lý')
     requested_by = models.ForeignKey(
         'auth.User',

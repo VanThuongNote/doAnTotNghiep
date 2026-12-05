@@ -237,6 +237,7 @@ def manage_event_proposals(request):
                     pass
 
                 proposal.status = 'approved'
+                proposal.fee_payment_status = 'free' if int(proposal.estimated_fee or 0) <= 0 else 'unpaid'
                 proposal.reviewed_by = request.user
                 proposal.approved_event = new_event
                 proposal.manager_note = manager_note or "Đã phê duyệt lịch tổ chức & địa điểm."
@@ -279,6 +280,21 @@ def manage_event_proposals(request):
                     link='/events/proposals/my/',
                 )
             messages.warning(request, f"Đã từ chối yêu cầu '{proposal.event_name}'.")
+            return redirect('manage-event-proposals')
+
+        elif action == 'confirm_proposal_fee':
+            proposal.fee_payment_status = 'free' if int(proposal.estimated_fee or 0) <= 0 else 'paid'
+            proposal.save(update_fields=['fee_payment_status'])
+            messages.success(
+                request,
+                f"💳 Đã xác nhận ĐÃ THU PHÍ TỔ CHỨC ({proposal.estimated_fee_display}) từ đơn vị '{proposal.organizer_name}'!"
+            )
+            return redirect('manage-event-proposals')
+
+        elif action == 'revoke_proposal_fee':
+            proposal.fee_payment_status = 'free' if int(proposal.estimated_fee or 0) <= 0 else 'unpaid'
+            proposal.save(update_fields=['fee_payment_status'])
+            messages.info(request, f"Đã đặt lại trạng thái Chưa nộp phí tổ chức cho '{proposal.event_name}'.")
             return redirect('manage-event-proposals')
 
     status_filter = request.GET.get('status', '').strip()

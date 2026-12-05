@@ -79,11 +79,34 @@
                     <div class="p-3" style="background:#f8fafc; border-radius:14px; font-size:13px;">
                         <div><strong>Người xét duyệt:</strong> {{ p.reviewed_by.username|default:"Admin" }}</div>
                         <div class="mt-1"><strong>Phản hồi:</strong> {{ p.manager_note }}</div>
-                        {% if p.approved_event %}
-                        <a href="{% url 'event-detail' p.approved_event.pk %}" class="btn btn-primary btn-sm font-weight-bold mt-2" style="border-radius:8px;">
-                            <i class="fas fa-external-link-alt mr-1"></i>Mở Sự kiện đã tạo
-                        </a>
+                        {% if p.status == 'approved' %}
+                        <div class="mt-2">
+                            <strong>Thu phí tổ chức:</strong>
+                            {% if p.estimated_fee == 0 or p.fee_payment_status == 'free' %}
+                            <span class="badge badge-light border text-success">Nội bộ / Miễn phí</span>
+                            {% elif p.fee_payment_status == 'paid' %}
+                            <span class="badge badge-success">💳 Đã nộp {{ p.estimated_fee_display }}</span>
+                            {% else %}
+                            <span class="badge badge-warning text-dark">⏳ Chưa nộp {{ p.estimated_fee_display }}</span>
+                            {% endif %}
+                        </div>
                         {% endif %}
+                        <div class="d-flex flex-wrap mt-2" style="gap:6px;">
+                            {% if p.approved_event %}
+                            <a href="{% url 'event-detail' p.approved_event.pk %}" class="btn btn-primary btn-sm font-weight-bold" style="border-radius:8px;">
+                                <i class="fas fa-external-link-alt mr-1"></i>Mở Sự kiện đã tạo
+                            </a>
+                            {% endif %}
+                            {% if p.status == 'approved' and p.estimated_fee > 0 and p.fee_payment_status != 'paid' %}
+                            <form method="POST" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="proposal_id" value="{{ p.id }}">
+                                <button type="submit" name="action" value="confirm_proposal_fee" class="btn btn-success btn-sm font-weight-bold" style="border-radius:8px;">
+                                    <i class="fas fa-coins mr-1"></i>Xác nhận đã thu phí TC
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </div>
                     {% endif %}
                 </div>

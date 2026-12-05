@@ -166,13 +166,25 @@
                         </div>
                     </div>
 
-                    <h6 class="text-uppercase text-muted" style="font-size:11px; font-weight:800; letter-spacing:1px;">Thời gian & Địa điểm</h6>
+                    <h6 class="text-uppercase text-muted" style="font-size:11px; font-weight:800; letter-spacing:1px;">Thời gian, Địa điểm & Lệ phí</h6>
                     <div class="mb-3">
                         <div style="font-size:14px; font-weight:700; color:#334155;">
                             <i class="fas fa-calendar-alt text-primary mr-2"></i>{{ event.start_date|date:"d/m/Y" }} - {{ event.end_date|date:"d/m/Y" }}
                         </div>
                         <div style="font-size:14px; color:#475569; margin-top:4px;">
                             <i class="fas fa-map-marker-alt text-danger mr-2"></i>{{ event.venue }}
+                        </div>
+                        <div style="font-size:14px; margin-top:6px;">
+                            <i class="fas fa-wallet text-success mr-2"></i><strong>Lệ phí vé:</strong> {{ event.ticket_price_display }}
+                            {% if event.is_free %}
+                            <span class="badge badge-success ml-1">Miễn phí</span>
+                            {% elif member.payment_status == 'paid' %}
+                            <span class="badge badge-success ml-1">✅ Đã thanh toán</span>
+                            {% elif member.payment_status == 'pending_confirm' %}
+                            <span class="badge badge-info ml-1">⏳ Chờ Quản lý đối soát CK</span>
+                            {% else %}
+                            <span class="badge badge-danger ml-1">💳 Chờ thanh toán</span>
+                            {% endif %}
                         </div>
                     </div>
 
@@ -218,6 +230,20 @@
                                 Hệ thống Hàng đợi thông minh (Auto-Waitlist) sẽ tự động kích hoạt mã QR này ngay khi có người hủy vé!
                             </div>
                         </div>
+                        {% elif member.requires_payment %}
+                        <div style="position:relative; display:inline-block;">
+                            <img src="{{ qr_code_base64 }}"
+                                 alt="Vé QR tạm khóa chờ thanh toán"
+                                 style="width:180px; height:180px; border-radius:12px; border:4px solid #fde68a; filter:blur(5px) grayscale(70%); opacity:0.35; pointer-events:none; user-select:none;" />
+                            <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px;">
+                                <div style="background:rgba(180,83,9,0.95); color:#fff; padding:8px 12px; border-radius:10px; font-weight:800; font-size:11.5px; text-align:center; box-shadow:0 4px 14px rgba(180,83,9,0.35); border:2px solid #fff;">
+                                    <i class="fas fa-lock mr-1"></i>TẠM KHÓA QR<br>CHỜ ĐÓNG {{ event.ticket_price_display }}
+                                </div>
+                            </div>
+                        </div>
+                        <div style="font-size:12px; color:#b45309; font-weight:700; margin-top:10px;">
+                            Vui lòng hoàn tất lệ phí bên dưới để mở khóa Mã QR
+                        </div>
                         {% else %}
                         <!-- QR Code Image generated offline at backend -->
                         <img src="{{ qr_code_base64 }}" 
@@ -234,6 +260,57 @@
                     </div>
                 </div>
             </div>
+
+            {% if member.requires_payment and member.attend_status != 'waitlist' and member.attend_status != 'absent' %}
+            <!-- Khung Thanh toán Lệ phí sự kiện có thu phí -->
+            <div class="mt-4 pt-3 border-top no-print">
+                <div style="background:#fffbeb; border:1.5px solid #fcd34d; border-radius:16px; padding:18px 20px;">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center mb-3 mb-md-0">
+                            {% if payment_qr_base64 %}
+                            <img src="{{ payment_qr_base64 }}" alt="QR Thanh toán" style="width:150px; height:150px; border-radius:12px; border:3px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,0.08);" />
+                            {% endif %}
+                            <div style="font-size:11px; color:#92400e; font-weight:700; margin-top:6px;">Quét mã QR thông tin nộp lệ phí</div>
+                        </div>
+                        <div class="col-md-8">
+                            <h6 style="font-weight:900; color:#92400e; margin-bottom:8px;">
+                                <i class="fas fa-credit-card mr-1"></i>Thanh toán Lệ phí Tham dự: {{ event.ticket_price_display }}
+                            </h6>
+                            <div style="font-size:13px; color:#78350f; line-height:1.7;">
+                                <div>• <strong>Ngân hàng / Tài khoản nhận:</strong> Vietcombank CN Đà Nẵng • STK: <code>0041000225122</code> (ĐH Kiến Trúc ĐN)</div>
+                                <div>• <strong>Số tiền cần nộp:</strong> <strong class="text-danger">{{ event.ticket_price_display }}</strong></div>
+                                <div>• <strong>Nội dung chuyển khoản:</strong> <code>{{ ticket_code }}</code></div>
+                                <div>• <strong>Hoặc nộp trực tiếp:</strong> Tại bàn lễ tân trước giờ sự kiện để Quản lý mở khóa QR.</div>
+                            </div>
+                            <div class="d-flex flex-wrap mt-3" style="gap:8px;">
+                                {% if member.payment_status == 'unpaid' %}
+                                <form method="POST" action="{% url 'ticket-payment-action' member.pk %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="mark_transferred">
+                                    <button type="submit" class="btn btn-warning btn-sm font-weight-bold text-dark" style="border-radius:10px;">
+                                        <i class="fas fa-paper-plane mr-1"></i>Tôi đã chuyển khoản (Gửi xác nhận)
+                                    </button>
+                                </form>
+                                {% elif member.payment_status == 'pending_confirm' %}
+                                <span class="badge badge-info px-3 py-2" style="font-size:12.5px; border-radius:10px;">
+                                    <i class="fas fa-hourglass-half mr-1"></i>Đã báo chuyển khoản — Đang chờ Người quản lý xác nhận
+                                </span>
+                                {% endif %}
+                                {% if user.is_staff or user.is_superuser %}
+                                <form method="POST" action="{% url 'ticket-payment-action' member.pk %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="confirm_payment">
+                                    <button type="submit" class="btn btn-success btn-sm font-weight-bold" style="border-radius:10px;">
+                                        <i class="fas fa-check-double mr-1"></i>Admin: Xác nhận đã thu {{ event.ticket_price_display }}
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             {% if member.attend_status == 'waiting' %}
             <!-- Thông tin Bảo mật & Hiệu lực của Mã QR -->

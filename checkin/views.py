@@ -15,7 +15,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q, Count
+from django.db.models import Q, Count, Sum
+from django.utils import timezone
 
 from .models import EventMember, EventUserWishList
 from .forms import EventMemberForm, EventUserWishListForm
@@ -108,6 +109,7 @@ def join_event_direct(request, pk):
             return redirect('event-detail', pk=event.pk)
 
         want_waitlist = request.GET.get('waitlist') == '1' or request.POST.get('waitlist') == '1'
+        default_pay_status = 'free' if event.is_free else 'unpaid'
         if event.is_full:
             if not want_waitlist:
                 messages.error(
@@ -120,6 +122,9 @@ def join_event_direct(request, pk):
             if existing:
                 existing.attend_status = 'waitlist'
                 existing.status = 'active'
+                existing.payment_status = default_pay_status
+                existing.paid_amount = 0
+                existing.paid_at = None
                 existing.updated_user = request.user
                 existing.save()
                 member = existing
@@ -128,6 +133,7 @@ def join_event_direct(request, pk):
                     event=event,
                     user=request.user,
                     attend_status='waitlist',
+                    payment_status=default_pay_status,
                     status='active',
                     created_user=request.user,
                     updated_user=request.user,
@@ -140,6 +146,9 @@ def join_event_direct(request, pk):
             if existing and existing.attend_status == 'cancelled':
                 existing.attend_status = 'waiting'
                 existing.status = 'active'
+                existing.payment_status = default_pay_status
+                existing.paid_amount = 0
+                existing.paid_at = None
                 existing.updated_user = request.user
                 existing.save()
                 member = existing
@@ -148,6 +157,7 @@ def join_event_direct(request, pk):
                     event=event,
                     user=request.user,
                     attend_status='waiting',
+                    payment_status=default_pay_status,
                     status='active',
                     created_user=request.user,
                     updated_user=request.user,
@@ -173,14 +183,23 @@ def join_event_direct(request, pk):
         )
         return redirect('event-ticket', pk=member.pk)
 
-    fee_note = f" (Lệ phí vé: {event.ticket_price_display})" if not event.is_free else ""
-    messages.success(request, f"🎉 Đăng ký thành công sự kiện: {event.name}{fee_note}! Đã phát hành vé điện tử QR cho bạn.")
+    if event.is_free:
+        messages.success(request, f"🎉 Đăng ký thành công sự kiện: {event.name}! Đã phát hành vé điện tử QR cho bạn.")
+    else:
+        messages.warning(
+            request,
+            f"💳 Đã giữ chỗ cho sự kiện '{event.name}' (Lệ phí vé: {event.ticket_price_display}). "
+            f"Vui lòng thanh toán lệ phí và chờ Quản lý xác nhận để mở khóa mã QR điểm danh!"
+        )
 
     from events.notifications import create_notification, notify_admins_new_registration
     create_notification(
         user=request.user,
         title=f"Đăng ký thành công: {event.name}",
-        message=f"Bạn đã đăng ký tham gia sự kiện \"{event.name}\" thành công. Mã vé: {member.ticket_code}.",
+        message=(
+            f"Bạn đã đăng ký tham gia sự kiện \"{event.name}\". Mã vé: {member.ticket_code}."
+            + (f" Lệ phí cần đóng: {event.ticket_price_display}." if not event.is_free else "")
+        ),
         notif_type='registration',
         event=event,
         link=f'/events/ticket/{member.pk}/',
@@ -305,6 +324,13 @@ class JoinEventListView(LoginRequiredMixin, ListView):
         context['waiting_count'] = agg['waiting_c'] or 0
         context['waitlist_count'] = agg['waitlist_c'] or 0
         context['absent_count'] = agg['absent_c'] or 0
+        rev_agg = base_qs.aggregate(
+            paid_sum=Sum('paid_amount', filter=Q(payment_status='paid')),
+            unpaid_c=Count('id', filter=Q(event__ticket_price__gt=0, payment_status__in=['unpaid', 'pending_confirm'])),
+        )
+        paid_rev = int(rev_agg['paid_sum'] or 0)
+        context['paid_revenue'] = f"{paid_rev:,}".replace(",", ".")
+        context['unpaid_count'] = int(rev_agg['unpaid_c'] or 0)
         return context
 
 
@@ -449,6 +475,16 @@ def event_ticket(request, pk):
 
     checkin_url = f"{request.scheme}://{request.get_host()}{reverse('event-checkin')}?ticket={member.ticket_code}"
     qr_code_base64 = generate_qr_base64(checkin_url, box_size=8, border=3)
+    payment_qr_base64 = ""
+    if member.requires_payment:
+        pay_payload = (
+            f"CHUYEN KHOAN LE PHI SU KIEN\n"
+            f"Ma ve: {member.ticket_code}\n"
+            f"So tien: {member.event.ticket_price} VND\n"
+            f"Su kien: {member.event.name[:60]}\n"
+            f"Don vi thu: Khoa CNTT - DH Kien Truc Da Nang"
+        )
+        payment_qr_base64 = generate_qr_base64(pay_payload, box_size=7, border=2)
     is_window_open, window_msg = member.event.check_checkin_time_window()
 
     context = {
@@ -457,12 +493,103 @@ def event_ticket(request, pk):
         'ticket_code': member.ticket_code,
         'secure_ticket_code': member.secure_ticket_code,
         'qr_code_base64': qr_code_base64,
+        'payment_qr_base64': payment_qr_base64,
         'google_calendar_url': _build_google_calendar_url(member.event),
         'is_window_open': is_window_open,
         'window_msg': window_msg,
         'debug_mode': True,
     }
     return render(request, 'events/event_ticket.html', context)
+
+
+def _apply_member_payment_status(member, action: str, actor_user):
+    """Cập nhật trạng thái thanh toán vé và gửi thông báo tương ứng."""
+    from django.contrib.auth.models import User
+    from events.notifications import create_notification
+
+    if action == 'mark_transferred':
+        if member.event.is_free:
+            return False, "Sự kiện này miễn phí, không cần thanh toán."
+        member.payment_status = 'pending_confirm'
+        member.updated_user = actor_user
+        member.save(update_fields=['payment_status', 'updated_user'])
+        for adm in User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)):
+            create_notification(
+                user=adm,
+                title=f"💳 Chờ duyệt thu phí: {member.ticket_code}",
+                message=(
+                    f"{member.user.get_full_name() or member.user.username} báo đã chuyển khoản lệ phí "
+                    f"{member.event.ticket_price_display} cho sự kiện \"{member.event.name}\"."
+                ),
+                notif_type='registration',
+                event=member.event,
+                link=f'/events/join-event-list/?event_id={member.event_id}',
+                send_email=False,
+            )
+        return True, (
+            f"⏳ Đã gửi thông báo đã chuyển khoản ({member.event.ticket_price_display})! "
+            f"Vui lòng chờ Người quản lý xác nhận để mở khóa mã QR."
+        )
+
+    if action == 'confirm_payment':
+        price = int(member.event.ticket_price or 0)
+        member.payment_status = 'free' if price <= 0 else 'paid'
+        member.paid_amount = price
+        member.paid_at = timezone.now()
+        member.updated_user = actor_user
+        member.save(update_fields=['payment_status', 'paid_amount', 'paid_at', 'updated_user'])
+        create_notification(
+            user=member.user,
+            title=f"✅ Đã xác nhận thu lệ phí: {member.event.name}",
+            message=(
+                f"Ban Quản Lý đã xác nhận thanh toán {member.event.ticket_price_display} cho vé "
+                f"#{member.ticket_code}. Mã QR điểm danh của bạn đã được kích hoạt!"
+            ),
+            notif_type='checkin',
+            event=member.event,
+            link=f'/events/ticket/{member.pk}/',
+            send_email=False,
+        )
+        return True, (
+            f"💳 Đã xác nhận THU PHÍ ({member.event.ticket_price_display}) cho "
+            f"{member.user.get_full_name() or member.user.username} - Vé #{member.ticket_code}!"
+        )
+
+    if action == 'revoke_payment':
+        member.payment_status = 'free' if member.event.is_free else 'unpaid'
+        member.paid_amount = 0
+        member.paid_at = None
+        member.updated_user = actor_user
+        member.save(update_fields=['payment_status', 'paid_amount', 'paid_at', 'updated_user'])
+        return True, f"Đã đặt lại trạng thái Chờ thanh toán cho vé #{member.ticket_code}."
+
+    return False, "Thao tác thanh toán không hợp lệ."
+
+
+@login_required(login_url='login')
+def ticket_payment_action(request, pk):
+    """Xử lý báo chuyển khoản của Sinh viên và Xác nhận thu phí của Người quản lý."""
+    member = get_object_or_404(EventMember.objects.select_related('event', 'user'), pk=pk)
+    is_admin = request.user.is_staff or request.user.is_superuser
+    if member.user != request.user and not is_admin:
+        messages.error(request, "Bạn không có quyền thao tác lệ phí cho vé này.")
+        return redirect('my-tickets')
+
+    if request.method == 'POST':
+        action = request.POST.get('action', '').strip()
+        if action in ('confirm_payment', 'revoke_payment') and not is_admin:
+            messages.error(request, "❌ Chỉ Người quản lý (Admin) mới có quyền xác nhận thu lệ phí!")
+            return redirect('event-ticket', pk=member.pk)
+        ok, msg = _apply_member_payment_status(member, action, request.user)
+        if ok:
+            messages.success(request, msg)
+        else:
+            messages.warning(request, msg)
+
+    next_url = request.POST.get('next', '').strip()
+    if next_url:
+        return redirect(next_url)
+    return redirect('event-ticket', pk=member.pk)
 
 
 @login_required(login_url='login')
@@ -533,6 +660,13 @@ def self_checkin_gps(request, pk):
         err_msg = f"❌ Vé #{member.ticket_code} đã bị khóa do đánh dấu VẮNG MẶT!"
         if is_ajax:
             return JsonResponse({'status': 'error', 'message': err_msg}, status=400)
+        messages.error(request, err_msg)
+        return redirect('event-ticket', pk=member.pk)
+
+    if not member.is_payment_settled:
+        err_msg = f"💳 Vé #{member.ticket_code} chưa hoàn tất lệ phí ({member.event.ticket_price_display})! Vui lòng thanh toán và chờ Quản lý xác nhận."
+        if is_ajax:
+            return JsonResponse({'status': 'error', 'message': err_msg, 'reason': 'unpaid'}, status=400)
         messages.error(request, err_msg)
         return redirect('event-ticket', pk=member.pk)
 
@@ -718,6 +852,28 @@ def checkin_view(request):
                 if not is_ajax:
                     messages.warning(request, ok_msg)
 
+            elif action == 'confirm_payment':
+                if not is_admin:
+                    err_msg = "❌ Chỉ Quản trị viên (Admin) mới có thể xác nhận thu lệ phí!"
+                    if is_ajax:
+                        return JsonResponse({'status': 'error', 'message': err_msg}, status=403)
+                    messages.error(request, err_msg)
+                    return redirect('event-checkin')
+                _, ok_msg = _apply_member_payment_status(target_member, 'confirm_payment', request.user)
+                if not is_ajax:
+                    messages.success(request, ok_msg)
+
+            elif action == 'revoke_payment':
+                if not is_admin:
+                    err_msg = "❌ Chỉ Quản trị viên (Admin) mới có thể hoàn tác trạng thái thu phí!"
+                    if is_ajax:
+                        return JsonResponse({'status': 'error', 'message': err_msg}, status=403)
+                    messages.error(request, err_msg)
+                    return redirect('event-checkin')
+                _, ok_msg = _apply_member_payment_status(target_member, 'revoke_payment', request.user)
+                if not is_ajax:
+                    messages.info(request, ok_msg)
+
             else:
                 allow_override = request.POST.get('allow_override') == '1'
                 if target_member.attend_status == 'absent' and not allow_override:
@@ -745,6 +901,19 @@ def checkin_view(request):
                     err_msg = f"❌ Vé #{target_member.ticket_code} vẫn đang trong Danh sách chờ (Waitlist), chưa có suất chính thức để quét QR!"
                     if is_ajax:
                         return JsonResponse({'status': 'error', 'message': err_msg}, status=400)
+                    messages.error(request, err_msg)
+                    if next_url:
+                        return redirect(next_url)
+                    return redirect(f"{request.path}?event_id={target_member.event.id}")
+
+                if not target_member.is_payment_settled and request.POST.get('allow_unpaid') != '1':
+                    err_msg = (
+                        f"💳 Vé #{target_member.ticket_code} ({target_member.user.get_full_name() or target_member.user.username}) "
+                        f"chưa hoàn tất lệ phí ({target_member.event.ticket_price_display})! "
+                        f"Vui lòng bấm 'Thu phí' để xác nhận đã đóng tiền trước khi quét QR điểm danh."
+                    )
+                    if is_ajax:
+                        return JsonResponse({'status': 'error', 'message': err_msg, 'reason': 'unpaid'}, status=400)
                     messages.error(request, err_msg)
                     if next_url:
                         return redirect(next_url)
@@ -828,6 +997,9 @@ def checkin_view(request):
                         'username': target_member.user.username,
                         'event_name': target_member.event.name,
                         'attend_status': target_member.attend_status,
+                        'payment_status': target_member.payment_status,
+                        'is_payment_settled': target_member.is_payment_settled,
+                        'ticket_price_display': target_member.event.ticket_price_display,
                         'points_delta': points_delta,
                     },
                     'stats': stats,

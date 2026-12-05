@@ -396,11 +396,11 @@ def export_event_members_excel(request):
         bottom=Side(style='thin', color='CBD5E1'),
     )
 
-    ws.merge_cells('A1:J1')
+    ws.merge_cells('A1:L1')
     report_title = (
-        f"BÁO CÁO DANH SÁCH ĐĂNG KÝ & ĐIỂM DANH - {selected_event.name.upper()}"
+        f"BÁO CÁO DANH SÁCH ĐĂNG KÝ, LỆ PHÍ & ĐIỂM DANH - {selected_event.name.upper()}"
         if selected_event
-        else "BÁO CÁO TỔNG HỢP DANH SÁCH ĐĂNG KÝ & ĐIỂM DANH SỰ KIỆN"
+        else "BÁO CÁO TỔNG HỢP DANH SÁCH ĐĂNG KÝ, LỆ PHÍ & ĐIỂM DANH SỰ KIỆN"
     )
     ws['A1'] = report_title
     ws['A1'].font = title_font
@@ -408,7 +408,7 @@ def export_event_members_excel(request):
     ws['A1'].alignment = Alignment(horizontal='center', vertical='center')
     ws.row_dimensions[1].height = 30
 
-    ws.merge_cells('A2:J2')
+    ws.merge_cells('A2:L2')
     ws['A2'] = f"Ngày xuất báo cáo: {datetime.now().strftime('%d/%m/%Y %H:%M')} | Người xuất: {request.user.get_full_name() or request.user.username}"
     ws['A2'].font = Font(name='Arial', size=10, italic=True, color='475569')
     ws['A2'].alignment = Alignment(horizontal='center', vertical='center')
@@ -416,7 +416,7 @@ def export_event_members_excel(request):
 
     headers = [
         'STT', 'Mã Vé', 'Họ và Tên', 'Tài khoản', 'Email',
-        'Sự kiện', 'Danh mục', 'Ngày bắt đầu', 'Trạng thái điểm danh', 'Ngày đăng ký'
+        'Sự kiện', 'Danh mục', 'Ngày bắt đầu', 'Lệ phí vé (VNĐ)', 'Thanh toán', 'Trạng thái điểm danh', 'Ngày đăng ký'
     ]
     ws.append([])
     ws.append(headers)
@@ -438,8 +438,15 @@ def export_event_members_excel(request):
         'absent': 'Vắng mặt',
         'cancelled': 'Đã hủy',
     }
+    pay_map = {
+        'free': 'Miễn phí',
+        'unpaid': 'Chờ thanh toán',
+        'pending_confirm': 'Chờ xác nhận CK',
+        'paid': 'Đã thanh toán',
+    }
 
     for idx, m in enumerate(qs, start=1):
+        fee_val = int(m.paid_amount or m.event.ticket_price or 0) if m.payment_status == 'paid' else int(m.event.ticket_price or 0)
         row_data = [
             idx,
             m.ticket_code,
@@ -449,6 +456,8 @@ def export_event_members_excel(request):
             m.event.name,
             m.event.category.name if m.event.category else '',
             m.event.start_date.strftime('%d/%m/%Y') if m.event.start_date else '',
+            fee_val,
+            pay_map.get(m.payment_status, 'Miễn phí' if m.event.is_free else 'Chờ thanh toán'),
             status_map.get(m.attend_status, m.attend_status),
             m.created_date.strftime('%d/%m/%Y') if m.created_date else '',
         ]
@@ -458,10 +467,10 @@ def export_event_members_excel(request):
             c = ws.cell(row=row_num, column=col_idx)
             c.border = thin_border
             c.font = Font(name='Arial', size=10)
-            if col_idx in (1, 2, 8, 9, 10):
+            if col_idx in (1, 2, 8, 9, 10, 11, 12):
                 c.alignment = Alignment(horizontal='center', vertical='center')
 
-    col_widths = [6, 18, 24, 16, 26, 32, 18, 14, 18, 14]
+    col_widths = [6, 18, 24, 16, 26, 32, 18, 14, 16, 18, 18, 14]
     for i, w in enumerate(col_widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
 

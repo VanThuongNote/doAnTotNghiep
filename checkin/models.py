@@ -1,6 +1,7 @@
 import hashlib
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 class EventMember(models.Model):
@@ -20,6 +21,17 @@ class EventMember(models.Model):
         ('cancelled', 'Đã hủy'),
     )
     attend_status = models.CharField(choices=attend_status_choice, max_length=10)
+    PAYMENT_STATUS_CHOICES = (
+        ('free', 'Miễn phí'),
+        ('unpaid', 'Chờ thanh toán'),
+        ('pending_confirm', 'Chờ xác nhận CK'),
+        ('paid', 'Đã thanh toán'),
+    )
+    payment_status = models.CharField(
+        choices=PAYMENT_STATUS_CHOICES, max_length=20, default='free', verbose_name='Trạng thái lệ phí'
+    )
+    paid_amount = models.PositiveIntegerField(default=0, verbose_name='Số tiền đã thu (VNĐ)')
+    paid_at = models.DateTimeField(null=True, blank=True, verbose_name='Thời gian xác nhận thu phí')
     created_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='eventmember_created_user')
     updated_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='eventmember_updated_user')
     created_date = models.DateField(auto_now_add=True)
@@ -67,6 +79,19 @@ class EventMember(models.Model):
     @property
     def is_checked_in(self):
         return self.attend_status in ('attending', 'completed', 'present')
+
+    @property
+    def is_payment_settled(self):
+        return (int(self.event.ticket_price or 0) <= 0) or (self.payment_status in ('free', 'paid'))
+
+    @property
+    def requires_payment(self):
+        return (int(self.event.ticket_price or 0) > 0) and (self.payment_status in ('unpaid', 'pending_confirm'))
+
+    @property
+    def paid_amount_display(self):
+        val = int(self.paid_amount or self.event.ticket_price or 0)
+        return f"{val:,}".replace(",", ".") + " đ" if val > 0 else "Miễn phí"
 
     @property
     def waitlist_position(self):
